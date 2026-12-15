@@ -1,0 +1,917 @@
+/* Cairo (Arabic letters only, bundled): matches the app's bold, clean look. Latin text keeps the system font. */
+@font-face {
+  font-family: "Cairo"; font-style: normal; font-weight: 400 900; font-display: swap;
+  src: url(../fonts/cairo-arabic.woff2) format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFF;
+}
+:root {
+  --bg: #0a0a0c;
+  --panel: #1c1c1c;
+  --panel2: #252525;
+  --line: #343434;
+  --text: #f4f4f6;
+  --muted: #9a9aa8;
+  --accent: #d11515;      /* Mdluex red (from logo) */
+  --accent2: #ff4a4a;
+  --ok: #2ecc71;
+  --warn: #f5a524;
+  --bad: #ff4d5e;
+  --radius: 10px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
+body { font-family: "SamsungOne", "Cairo", "SamsungOneArabic", "Segoe UI", Tahoma, "Noto Sans Arabic", Roboto, Arial, sans-serif; color: var(--text); }
+/* RTL content: each text block picks its own direction (Arabic right-to-left, English left-to-right) */
+[dir=auto] { unicode-bidi: plaintext; text-align: start; }
+.card .cap[dir=auto], .ch .name[dir=auto], .cat span[dir=auto], .ep .t span[dir=auto] { text-overflow: ellipsis; }
+.hero h1[dir=auto], .hero .plot[dir=auto] { width: 100%; }
+/* Billboard layout: banner stays fixed on top, only the rows below scroll */
+.billboard-layout > .hero-slot { position: absolute; left: 0; right: 0; top: 0; height: 720px; }
+.billboard-layout > .rows { position: absolute; left: 0; right: 0; top: 590px; bottom: 0; margin-top: 0; padding-bottom: 80px; overflow: hidden; }
+.billboard-layout .row-track { padding-top: 22px; }
+/* banner text is anchored to the bottom: long titles/plots grow upward and never reach the rows */
+.billboard-layout .hero .content { top: auto; bottom: 168px; }
+.billboard-layout .hero h1 { font-size: 64px; }
+.billboard-layout .hero .plot { max-height: 108px; }
+/* Banner: portrait posters sit on the right; muted preview video fades in over the cover */
+.hero .backdrop { background-repeat: no-repeat; }
+/* posters (portrait) also fill the whole banner, cropped around the top third where faces usually are */
+.hero .backdrop.portrait { background-size: cover; background-position: center 22%; }
+.hero .preview-video { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; opacity: 0; transition: opacity .9s ease; pointer-events: none; }
+.hero .preview-video.on { opacity: 1; }
+.hero .pv-frame {
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0; background-size: cover; background-position: center;
+  opacity: 0; transition: opacity 1.1s ease; will-change: opacity, transform;
+}
+.hero .pv-frame.vis { opacity: 1; }
+/* real video preview: requested small (640x360 = light for the TV) and scaled up under the banner shade */
+.hero .pv-video { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; opacity: 0; transition: opacity .35s ease; }
+.hero .pv-video.on { opacity: 1; }
+.hero .pv-video iframe { position: absolute; left: 50%; top: 50%; width: 480px; height: 270px; border: 0; pointer-events: none; transform: translate(-50%, -50%) scale(4.25); }
+/* real video playing on top: the slideshow underneath is switched off completely (no hidden animation work) */
+.hero .preview-video.video-on .pv-frame { animation: none; visibility: hidden; }
+.hero .pv-frame.zoom { animation: pvzoom 5.5s linear forwards; }
+@keyframes pvzoom { from { transform: scale(1.02); } to { transform: scale(1.12) translateX(-1.5%); } }
+/* Arabic/Hebrew titles: mirror the featured banner */
+.hero.rtl .content { left: auto; right: 90px; text-align: right; }
+.hero.rtl .content [dir=auto] { text-align: right; }
+.hero.rtl .shade {
+  background:
+    linear-gradient(270deg, rgba(10,10,12,.97) 0%, rgba(10,10,12,.75) 35%, rgba(10,10,12,.1) 70%),
+    linear-gradient(0deg, var(--bg) 0%, rgba(10,10,12,0) 40%);
+}
+.hero.rtl .kicker { letter-spacing: 0; }
+.hero h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 68px; }
+.osd-top [dir=auto], .next-up [dir=auto] { max-width: 1400px; }
+#toast[dir=auto] { text-align: center; }
+.hidden { display: none !important; }
+
+#stage {
+  position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+  background: var(--bg); overflow: hidden; transform-origin: 0 0;
+}
+#app-root { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+
+/* ---------- Sidebar ---------- */
+#sidebar {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 110px; z-index: 20;
+  padding: 40px 0; display: flex; flex-direction: column; gap: 6px;
+  background: linear-gradient(90deg, rgba(0,0,0,.92) 0%, rgba(0,0,0,.6) 70%, rgba(0,0,0,0) 100%);
+  transition: width .18s ease, background .18s ease;
+}
+#sidebar.open { width: 360px; background: linear-gradient(90deg, rgba(0,0,0,.97) 0%, rgba(0,0,0,.9) 75%, rgba(0,0,0,0) 100%); }
+#sidebar .logo { height: 70px; display: flex; align-items: center; padding-left: 30px; margin-bottom: 30px; }
+#sidebar .logo .mark { width: 50px; height: 76px; background: url(../images/logo-light.svg) center/contain no-repeat; flex: none; }
+#sidebar .logo .word { margin-left: 16px; font-size: 28px; font-weight: 800; letter-spacing: .5px; white-space: nowrap; opacity: 0; transition: opacity .15s; }
+#sidebar.open .logo .word { opacity: 1; }
+.nav-item {
+  height: 68px; margin: 0 16px; border-radius: 12px; display: flex; align-items: center;
+  padding-left: 22px; color: var(--muted); font-size: 26px; white-space: nowrap; overflow: hidden;
+}
+.nav-item svg { width: 34px; height: 34px; flex: none; }
+.nav-item span { margin-left: 22px; opacity: 0; transition: opacity .15s; }
+#sidebar.open .nav-item span { opacity: 1; }
+.nav-item.active { color: var(--text); }
+.nav-item.active svg { color: var(--accent2); }
+.nav-item.focused { background: var(--text); color: #111; }
+.nav-item.focused svg { color: #111; }
+.nav-spacer { flex: 1; }
+/* profile circle (playlist switcher) */
+.nav-item.profile { padding-left: 15px; }
+.nav-item.profile .avatar {
+  width: 46px; height: 46px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: #fff; font-size: 19px; font-weight: 800; letter-spacing: .5px; box-shadow: 0 0 0 3px rgba(255,255,255,.12);
+}
+.nav-item.profile span.pname { margin-left: 18px; }
+.nav-item.profile.focused .avatar { box-shadow: 0 0 0 3px #111; }
+
+/* ---------- Top bar ---------- */
+#topbar {
+  position: absolute; left: 110px; right: 0; top: 0; height: 100px; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; padding: 0 60px 0 50px;
+  background: linear-gradient(180deg, rgba(0,0,0,.75), rgba(0,0,0,0)); pointer-events: none;
+}
+#page-title { font-size: 34px; font-weight: 700; text-shadow: 0 2px 10px #000; }
+#top-right { display: flex; align-items: center; gap: 26px; }
+#clock { font-size: 30px; font-weight: 600; text-shadow: 0 2px 10px #000; }
+/* Windows app: no accidental text selection (clicks and double clicks), except in text boxes */
+html.platform-pc, html.platform-pc body { -webkit-user-select: none; user-select: none; }
+html.platform-pc input, html.platform-pc textarea { -webkit-user-select: text; user-select: text; }
+/* Windows app: the player's mouse controls */
+.pc-ctl { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.pc-ctl .grp { display: flex; align-items: center; gap: 8px; }
+.pcb { width: 62px; height: 62px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; cursor: pointer;
+  opacity: .9; transition: background-color .15s ease, opacity .15s ease, transform .1s ease; }
+.pcb:hover { opacity: 1; background: rgba(255,255,255,.14); }
+.pcb:active { transform: scale(.94); }
+.pcb svg { width: 36px; height: 36px; }
+.pcb.big svg { width: 44px; height: 44px; }
+.pc-ctl .fs-btn { width: 62px; height: 62px; border-radius: 50%; }
+.pc-ctl .fs-btn svg { width: 34px; height: 34px; }
+.pc-vol { display: flex; align-items: center; margin-left: 6px; }
+.pc-range { -webkit-appearance: none; appearance: none; width: 160px; height: 10px; margin: 0 6px; border-radius: 5px; outline: none; cursor: pointer;
+  background: linear-gradient(90deg, var(--accent) 0, var(--accent) var(--v, 100%), rgba(255,255,255,.25) var(--v, 100%)); }
+.pc-range::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: transparent; }
+.pc-range::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -6px; border-radius: 50%; background: var(--accent);
+  border: 0; box-shadow: 0 0 0 5px rgba(209,21,21,.3); transition: transform .1s ease; }
+.pc-range:hover::-webkit-slider-thumb { transform: scale(1.15); }
+html.platform-pc #hintbar { display: none; }
+.pcb.pc-back { position: absolute; top: 44px; left: 36px; z-index: 2; }
+html.platform-pc .osd-top { padding-left: 120px; }
+/* Windows app: full screen button right of the clock (the top bar itself lets clicks through) */
+.fs-btn { pointer-events: auto; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 12px;
+  color: #fff; opacity: .85; cursor: pointer; filter: drop-shadow(0 2px 6px #000); transition: background-color .15s ease, opacity .15s ease; }
+.fs-btn:hover { opacity: 1; background: rgba(255,255,255,.14); }
+.fs-btn svg { width: 30px; height: 30px; }
+.osd-top .clock-row { display: flex; align-items: center; gap: 22px; align-self: flex-start; }
+.chip {
+  display: inline-flex; align-items: center; gap: 10px; padding: 8px 18px; border-radius: 30px;
+  font-size: 22px; background: rgba(20,20,26,.85); border: 1px solid var(--line);
+}
+.chip .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); }
+.chip.ok .dot { background: var(--ok); } .chip.warn .dot { background: var(--warn); } .chip.bad .dot { background: var(--bad); }
+
+/* ---------- Main view ---------- */
+#view { position: absolute; left: 110px; right: 0; top: 0; bottom: 0; overflow: hidden; }
+.scroll-y { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; padding-bottom: 80px; }
+.pad-top { padding-top: 110px; }
+
+#hintbar {
+  position: absolute; left: 110px; right: 0; bottom: 0; height: 56px; z-index: 15;
+  display: flex; align-items: center; gap: 36px; padding: 0 50px; font-size: 20px; color: var(--muted);
+  background: linear-gradient(0deg, rgba(0,0,0,.9), rgba(0,0,0,0));
+}
+.hint { display: flex; align-items: center; gap: 10px; }
+.key { display: inline-block; min-width: 30px; height: 26px; padding: 0 8px; border-radius: 6px; font-size: 16px; line-height: 26px; text-align: center; font-weight: 700; background: var(--panel2); color: var(--text); }
+.key.red { background: #d63a3a; } .key.green { background: #2f9e44; } .key.yellow { background: #d4a000; color: #111; } .key.blue { background: #2f6fd6; }
+
+/* ---------- Hero billboard ---------- */
+.hero { position: relative; height: 720px; overflow: hidden; }
+.hero .backdrop { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background-size: cover; background-position: center 20%; }
+.hero .shade {
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+  background:
+    linear-gradient(90deg, rgba(10,10,12,.97) 0%, rgba(10,10,12,.75) 35%, rgba(10,10,12,.1) 70%),
+    linear-gradient(0deg, var(--bg) 0%, rgba(10,10,12,0) 40%);
+}
+.hero .content { position: absolute; left: 60px; top: 150px; width: 900px; }
+.hero .kicker { color: var(--accent); font-size: 24px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; }
+.hero h1 { font-size: 78px; line-height: 1.05; margin: 14px 0 18px; font-weight: 900; text-shadow: 0 4px 20px rgba(0,0,0,.6); }
+.hero .meta { display: flex; gap: 22px; font-size: 24px; color: #d8d8e0; margin-bottom: 18px; align-items: center; }
+.hero .meta .match { color: var(--ok); font-weight: 700; }
+.hero .plot { font-size: 25px; line-height: 1.45; color: #d0d0d8; max-height: 110px; overflow: hidden; margin-bottom: 34px; }
+.btn-row { display: flex; gap: 20px; flex-wrap: wrap; }
+
+.btn {
+  height: 66px; padding: 0 34px; border-radius: 8px; display: inline-flex; align-items: center; gap: 14px;
+  font-size: 26px; font-weight: 700; background: rgba(110,110,125,.55); color: var(--text); white-space: nowrap;
+}
+.btn svg { width: 30px; height: 30px; }
+.btn.primary { background: var(--text); color: #111; }
+.btn.focused { background: var(--accent); color: #fff; transform: scale(1.06); box-shadow: 0 8px 30px rgba(209,21,21,.35); }
+.btn.small { height: 54px; font-size: 22px; padding: 0 24px; }
+
+/* ---------- Rows ---------- */
+.rows { margin-top: -80px; position: relative; z-index: 2; }
+.rows.no-hero { margin-top: 0; padding-top: 110px; }
+.row { margin: 0 0 34px; }
+.row h2 { font-size: 30px; font-weight: 700; margin: 0 0 14px 60px; }
+.row h2 small { font-size: 20px; color: var(--muted); font-weight: 400; margin-left: 14px; }
+.row-track { display: flex; gap: 18px; padding: 16px 60px 24px; overflow: hidden; scroll-padding: 0 60px; }
+
+.card {
+  flex: none; position: relative; border-radius: 8px; overflow: hidden; background: var(--panel2);
+  transition: transform .14s ease; scroll-margin: 60px;
+  will-change: transform;          /* own GPU layer: zooming doesn't repaint the page */
+}
+/* focus ring on a separate layer that only fades (cheap on TV GPUs) */
+.card::after {
+  content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 8px; pointer-events: none;
+  box-shadow: inset 0 0 0 4px var(--text); opacity: 0; transition: opacity .14s ease; z-index: 4;
+}
+.card.focused::after { opacity: 1; }
+.card.poster { width: 230px; height: 345px; }
+.card.wide { width: 400px; height: 225px; }
+.card.short { width: 220px; height: 390px; }
+.block-title { font-size: 30px; font-weight: 700; margin: 10px 0 0 60px; }
+.yt-tabs { padding-top: 18px; margin-bottom: 4px; }
+.card.logo-card { width: 260px; height: 170px; background: #1d1d25; }
+.card img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.card.logo-card img { object-fit: contain; padding: 22px 30px 46px; }
+.card .ph {
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: flex-end; padding: 18px; font-size: 24px; font-weight: 800; line-height: 1.15;
+}
+/* no picture: the title's initials, large, over the red gradient */
+.ini { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center;
+  font-weight: 900; color: rgba(255,255,255,.92); letter-spacing: .04em; line-height: 1; text-shadow: 0 4px 18px rgba(0,0,0,.35); pointer-events: none; }
+.card .ini { font-size: 92px; padding-bottom: 8%; }
+.card.wide .ini, .card.logo-card .ini { font-size: 72px; padding-bottom: 12%; }
+.card.poster .ph .pht { position: relative; }
+.ch .logo { position: relative; }
+.ch .logo .ini { font-size: 26px; letter-spacing: 0; text-shadow: none; }
+.preview-card .big-logo .ini { font-size: 96px; }
+.card .cap {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 14px 12px; font-size: 21px; font-weight: 600;
+  background: linear-gradient(0deg, rgba(0,0,0,.92), rgba(0,0,0,0)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* posters: name over the bottom of the cover, up to 2 lines */
+.card.poster .cap { white-space: normal; padding: 60px 12px 12px; line-height: 1.2; }
+.card.poster .cap > span, .card.poster .cap { overflow: hidden; }
+.card.poster .cap { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.card.poster.has-prog .cap { padding-bottom: 20px; }
+.card .cap small { display: block; font-size: 17px; color: #c9c9d3; font-weight: 400; }
+.card .prog { position: absolute; left: 12px; right: 12px; bottom: 8px; height: 6px; background: rgba(255,255,255,.25); border-radius: 3px; overflow: hidden; }
+.card .prog i { display: block; height: 100%; background: var(--accent); }
+.card .badge { position: absolute; top: 10px; left: 10px; padding: 3px 10px; border-radius: 5px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 800; }
+.card .rate { position: absolute; top: 10px; left: 10px; padding: 2px 9px; border-radius: 6px; background: rgba(0,0,0,.72); color: #fff; font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card .rate i { font-style: normal; color: #f5c518; }
+.card .fav { position: absolute; top: 10px; right: 10px; color: var(--accent); font-size: 26px; text-shadow: 0 2px 6px #000; }
+.card.focused { transform: scale(1.1); z-index: 3; }
+
+/* ---------- Browse layout (categories + grid) ---------- */
+.browse { position: absolute; top: 0; right: 0; bottom: 0; left: 0; padding-top: 110px; display: flex; }
+.cat-col { width: 420px; flex: none; padding: 0 0 70px 40px; overflow: hidden; }
+.cat-list { height: 100%; overflow: hidden; }
+.cat {
+  height: 62px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; margin: 0 14px 6px 0;
+  border-radius: 8px; font-size: 24px; color: #c9c9d3; scroll-margin: 140px;
+}
+.cat span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cat small { color: var(--muted); font-size: 18px; margin-left: 10px; flex: none; }
+.cat.active { color: var(--text); background: var(--panel); border-left: 5px solid var(--accent); }
+.cat.focused { background: var(--text); color: #111; }
+.cat.focused small { color: #444; }
+.cat.moving, .cat.moving.focused { background: var(--accent); color: #fff; box-shadow: 0 0 0 3px #fff inset; }
+.cat.moving small { color: #fff; }
+.grid-col { flex: 1; overflow: hidden; padding: 0 40px 70px 20px; }
+.grid { display: flex; flex-wrap: wrap; gap: 26px 22px; padding: 18px 20px 80px; }
+.grid .card { scroll-margin: 140px 40px; }
+.empty { color: var(--muted); font-size: 28px; padding: 60px 20px; }
+
+/* ---------- Live TV ---------- */
+.live { position: absolute; top: 0; right: 0; bottom: 0; left: 0; padding-top: 110px; display: flex; }
+.ch-col { width: 640px; flex: none; overflow: hidden; padding: 0 10px 70px; }
+.ch {
+  height: 86px; display: flex; align-items: center; gap: 18px; padding: 0 20px; margin-bottom: 6px; border-radius: 8px;
+  background: var(--panel); scroll-margin: 160px;
+}
+.ch .num { width: 60px; color: var(--muted); font-size: 22px; text-align: right; flex: none; }
+.ch .logo { width: 92px; height: 60px; flex: none; border-radius: 6px; background: #0e0e12 center/contain no-repeat; }
+.ch .logo .logo-img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; }
+.ch .name { flex: 1; font-size: 25px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ch .star { color: var(--accent); font-size: 24px; }
+.ch.playing .name { color: var(--accent); }
+.ch.focused { background: var(--text); color: #111; }
+.ch.focused .num { color: #555; }
+.preview-col { flex: 1; padding: 0 60px 70px 30px; }
+.preview-card { background: var(--panel); border-radius: 14px; padding: 36px; height: 100%; display: flex; flex-direction: column; }
+.preview-card .big-logo { height: 200px; border-radius: 10px; background: #0e0e12 center/contain no-repeat; margin-bottom: 26px; }
+.preview-card h3 { font-size: 38px; margin-bottom: 20px; }
+.epg-item { padding: 18px 0; border-top: 1px solid var(--line); }
+.epg-item .when { color: var(--accent); font-size: 21px; font-weight: 700; margin-bottom: 6px; }
+.epg-item .what { font-size: 27px; font-weight: 600; }
+.epg-item .desc { font-size: 21px; color: var(--muted); margin-top: 8px; line-height: 1.4; max-height: 90px; overflow: hidden; }
+.bar { height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; margin-top: 12px; }
+.bar i { display: block; height: 100%; background: var(--accent); }
+
+/* ---------- Detail pages ---------- */
+.detail { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.detail .hero { height: 1080px; }
+.detail .hero .content { top: 190px; width: 1050px; }
+.detail .facts { font-size: 22px; color: var(--muted); line-height: 1.6; margin-top: 26px; max-width: 980px; }
+.detail .facts b { color: #d8d8e0; font-weight: 600; }
+.seasons { display: flex; gap: 14px; margin: 0 60px 20px; }
+.season-tab { height: 56px; padding: 0 26px; border-radius: 30px; display: flex; align-items: center; font-size: 23px; background: var(--panel2); color: #c9c9d3; flex: none; }
+.season-tab .ep-count { font-size: 18px; opacity: .7; margin-inline-start: 10px; }
+.season-tab.active { border: 2px solid var(--accent); color: var(--text); }
+.season-tab.focused { background: var(--text); color: #111; }
+.episodes { padding: 0 60px 80px; }
+.ep {
+  display: flex; gap: 26px; align-items: center; padding: 18px; border-radius: 10px; margin-bottom: 10px; scroll-margin: 160px;
+}
+.ep .n { width: 50px; font-size: 34px; color: var(--muted); text-align: center; flex: none; }
+.ep .thumb { width: 300px; height: 168px; border-radius: 8px; flex: none; background: var(--panel2) center/cover no-repeat; position: relative; overflow: hidden; }
+.ep .thumb img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.ep .thumb.fallback { background-size: cover; background-position: center 25%; }
+.ep .thumb.fallback::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(0deg, rgba(0,0,0,.75), rgba(0,0,0,.15)); }
+.ep .thumb .ep-badge { position: absolute; left: 16px; bottom: 10px; font-size: 40px; font-weight: 900; text-shadow: 0 2px 10px #000; display: none; }
+.ep .thumb.fallback .ep-badge { display: block; }
+.ep .thumb .prog { z-index: 2; }
+.ep .thumb .prog { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: rgba(255,255,255,.25); }
+.ep .thumb .prog i { display: block; height: 100%; background: var(--accent); }
+.ep .body { flex: 1; min-width: 0; }
+.ep .t { font-size: 27px; font-weight: 700; display: flex; justify-content: space-between; gap: 20px; }
+.ep .t small { color: var(--muted); font-weight: 400; font-size: 22px; flex: none; }
+.ep .d { font-size: 21px; color: var(--muted); margin-top: 8px; line-height: 1.4; max-height: 60px; overflow: hidden; }
+.ep .watched { color: var(--ok); font-size: 20px; margin-top: 8px; }
+.ep.focused { background: var(--panel2); box-shadow: inset 0 0 0 3px var(--text); }
+
+/* ---------- Search ---------- */
+.search-box { margin: 120px 60px 20px; display: flex; gap: 20px; align-items: center; }
+.input {
+  height: 72px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--text);
+  font-size: 28px; padding: 0 24px; outline: none; font-family: inherit; width: 100%;
+}
+.input.focused, .input:focus { border-color: var(--accent); background: var(--panel2); }
+
+/* ---------- Settings ---------- */
+.settings { padding: 120px 60px 80px; max-width: 1400px; }
+.settings h2 { font-size: 30px; margin: 30px 0 16px; color: var(--muted); font-weight: 600; }
+.set-row {
+  display: flex; align-items: center; justify-content: space-between; min-height: 82px; padding: 14px 28px;
+  border-radius: 10px; background: var(--panel); margin-bottom: 10px; font-size: 26px; scroll-margin: 140px;
+}
+.set-row .v { color: var(--muted); font-size: 23px; text-align: right; }
+.set-row .v.on { color: var(--ok); }
+.set-row.focused { background: var(--text); color: #111; }
+.set-row.focused .v { color: #333; }
+.account-card { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 10px; }
+.stat { background: var(--panel); border-radius: 10px; padding: 22px 26px; }
+.stat .l { color: var(--muted); font-size: 20px; margin-bottom: 8px; }
+.stat .v { font-size: 30px; font-weight: 700; }
+.stat .v.ok { color: var(--ok); } .stat .v.warn { color: var(--warn); } .stat .v.bad { color: var(--bad); }
+.note { color: var(--muted); font-size: 21px; line-height: 1.5; margin: 6px 4px 10px; }
+.note.bad { color: var(--bad); } .note.warn { color: var(--warn); }
+
+/* ---------- Welcome ---------- */
+.welcome { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; text-align: center;
+  background: radial-gradient(ellipse at 50% 30%, rgba(209,21,21,.18), transparent 60%), var(--bg); }
+.welcome .mark { width: 160px; height: 241px; background: url(../images/logo-light.svg) center/contain no-repeat; margin-bottom: 40px; }
+.welcome h1 { font-size: 70px; font-weight: 900; margin-bottom: 18px; }
+.welcome p { font-size: 28px; color: var(--muted); margin-bottom: 50px; }
+/* legal notice: highlighted, on the welcome screen, in Add playlist and in Settings */
+.legal-note { max-width: 1200px; margin: 46px auto 0; padding: 20px 28px; border-radius: 14px; border: 2px solid var(--accent);
+  background: rgba(209,21,21,.12); color: var(--text); font-size: 22px; line-height: 1.5; text-align: start; }
+.legal-note b { color: var(--accent2); }
+.legal-note.small { margin: 16px 0 0; padding: 8px 14px; font-size: 17px; border-width: 1px; }
+.legal-modal { max-width: 1100px; }
+.legal-modal p { font-size: 24px; line-height: 1.55; margin-bottom: 16px; color: var(--text); }
+html.phone .legal-note { margin-top: 24px; font-size: 18px; padding: 14px 18px; }
+
+/* ---------- Modals ---------- */
+#modal-layer { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 100; pointer-events: none; }
+.modal-wrap { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; pointer-events: auto; }
+.modal { background: var(--panel); border-radius: 16px; padding: 44px 50px; min-width: 760px; max-width: 1200px; max-height: 960px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.7); border: 1px solid var(--line); }
+.modal h2 { font-size: 40px; margin-bottom: 14px; }
+.modal p { font-size: 25px; color: #c9c9d3; line-height: 1.5; margin-bottom: 24px; }
+.modal .field { margin-bottom: 18px; }
+.modal .field label { display: block; font-size: 20px; color: var(--muted); margin-bottom: 8px; }
+.modal .btn-row { margin-top: 26px; }
+.pw-row { display: flex; align-items: center; }
+.pw-row .input { flex: 1; }
+.pw-row .pw-toggle { flex: none; margin-left: 14px; min-width: 110px; justify-content: center; }
+.modal .menu { max-height: 680px; overflow: hidden; }
+.menu-item { height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-radius: 8px; font-size: 25px; scroll-margin: 40px; }
+.menu-item .v { color: var(--muted); font-size: 21px; }
+.menu-item.checked::after { content: "✓"; color: var(--accent); font-weight: 900; margin-left: 20px; }
+.menu-item.focused { background: var(--text); color: #111; }
+.menu-head { font-size: 20px; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; margin: 18px 24px 8px; }
+.pin-dots { display: flex; gap: 22px; justify-content: center; margin: 20px 0 30px; }
+.pin-dots i { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--muted); }
+.pin-dots i.on { background: var(--accent); border-color: var(--accent); }
+.pin-pad { display: grid; grid-template-columns: repeat(3, 110px); gap: 14px; justify-content: center; }
+.pin-pad .btn { justify-content: center; padding: 0; }
+
+/* ---------- Toast & spinner ---------- */
+#toast {
+  position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%) translateY(30px); opacity: 0; z-index: 200;
+  background: rgba(30,30,38,.96); border: 1px solid var(--line); padding: 18px 34px; border-radius: 12px; font-size: 25px;
+  transition: opacity .2s, transform .2s; pointer-events: none; max-width: 1300px; text-align: center;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.spinner { width: 80px; height: 80px; border-radius: 50%; border: 7px solid rgba(255,255,255,.15); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+.center-spin { position: absolute; left: 50%; top: 50%; margin: -40px 0 0 -40px; }
+/* loading animation: ring + label, centred in its screen */
+.loader { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; z-index: 4; }
+.loader .ring { width: 84px; height: 84px; border-radius: 50%; border: 7px solid rgba(255,255,255,.12); border-top-color: var(--accent); border-right-color: var(--accent2); animation: spin .8s linear infinite; }
+.loader.in-flow { position: relative; top: auto; right: auto; bottom: auto; left: auto; width: 100%; min-height: 460px; flex: 0 0 100%; }
+.loader .lbl { margin-top: 22px; font-size: 24px; color: var(--muted); letter-spacing: .02em; animation: ldpulse 1.6s ease-in-out infinite; }
+@keyframes ldpulse { 50% { opacity: .45; } }
+.view-loader { background: transparent; }
+/* Quran reader: the loader shows while the page is being prepared */
+.mushaf .q-loader { display: none; z-index: 6; }
+.mushaf.preparing .q-loader { display: flex; }
+.mushaf .q-loader .lbl { color: #f2c9c4; font-family: "Cairo", sans-serif; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Player ---------- */
+/* Android TV: the native video plays behind the page, so the page is see-through while it plays */
+html.native-video, html.native-video body, html.native-video #stage, html.native-video #player-layer { background: transparent !important; }
+html.native-video #app-root { visibility: hidden; }
+#player-layer { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; background: #000; }
+#av-player, #html5-player { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+/* Samsung's player object is only for Samsung: elsewhere the browser draws it as an empty, light plugin box */
+html:not(.platform-tizen) #av-player { display: none !important; }
+/* the picture fills the player whatever its shape (the Windows app's layout takes the window's width), centred */
+#html5-player { width: 100%; height: 100%; }
+#html5-player { display: none; background: #000; object-fit: contain; }
+#html5-player.fill { object-fit: fill; } #html5-player.cover { object-fit: cover; }
+#sim-player { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: none; align-items: center; justify-content: center; flex-direction: column;
+  background: linear-gradient(120deg, #1d0f3a, #3a1a0a, #0a2a3a); background-size: 300% 300%; animation: simbg 12s ease infinite; }
+#sim-player .sim-title { font-size: 64px; font-weight: 900; text-shadow: 0 6px 30px #000; text-align: center; max-width: 1500px; }
+#sim-player .sim-sub { font-size: 28px; color: var(--muted); margin-top: 16px; }
+@keyframes simbg { 0% { background-position: 0 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+/* full YouTube playback: a dark layer covers YouTube's own icons whenever it isn't playing (our controls sit above) */
+#yt-holder::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #000; opacity: 0; transition: opacity .25s; pointer-events: none; }
+#yt-holder.covered::after { opacity: .92; }
+#yt-holder { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: none; }
+/* 1280x720 player scaled to the screen: YouTube picks 720p, which the TV decodes smoothly */
+#yt-holder iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; border: 0; pointer-events: none; transform: scale(1.5); transform-origin: 0 0; }
+#yt-holder.ad iframe { pointer-events: auto; }
+[dir=auto], .rtl-safe { unicode-bidi: plaintext; }
+#player-spinner { position: absolute; left: 50%; top: 50%; margin: -40px 0 0 -40px; z-index: 3; }
+#subtitle-box { position: absolute; left: 160px; right: 160px; bottom: 110px; text-align: center; font-size: 46px; font-weight: 600; text-shadow: 0 0 8px #000, 0 2px 4px #000; z-index: 2; white-space: pre-line; line-height: 1.3; }
+/* subtitle style (player Options > Subtitle style): 3 fonts x 3 sizes.
+   Fonts: the app's own (Clear), Tajawal Bold (modern, Arabic + English) and Scheherazade New (classic Naskh) */
+@font-face { font-family: "Tajawal Sub"; font-weight: 700; font-display: swap; src: url(../fonts/tajawal-bold-arabic.woff2) format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "Tajawal Sub"; font-weight: 700; font-display: swap; src: url(../fonts/tajawal-bold-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
+#player-layer.sub-size-s #subtitle-box { font-size: 36px; }
+#player-layer.sub-size-l #subtitle-box { font-size: 60px; }
+#player-layer.sub-font-bold #subtitle-box { font-family: "Tajawal Sub", "Cairo", sans-serif; font-weight: 700; letter-spacing: .01em;
+  text-shadow: -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 -3px 0 #000, 0 3px 0 #000, -3px 0 0 #000, 3px 0 0 #000, 0 4px 10px #000; }
+#player-layer.sub-font-classic #subtitle-box { font-family: "Mushaf Bold", Georgia, "Times New Roman", serif; font-weight: 400; text-shadow: none; }
+#player-layer.sub-font-classic #subtitle-box span { background: rgba(0,0,0,.72); padding: 2px 14px 6px; border-radius: 8px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* the same for subtitles the TV's video element draws itself (LG, browsers) */
+#html5-player::cue { font-size: 46px; font-weight: 600; }
+#player-layer.sub-size-s #html5-player::cue { font-size: 36px; }
+#player-layer.sub-size-l #html5-player::cue { font-size: 60px; }
+#player-layer.sub-font-bold #html5-player::cue { font-family: "Tajawal Sub", "Cairo", sans-serif; font-weight: 700; background: transparent; text-shadow: -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 4px 10px #000; }
+#player-layer.sub-font-classic #html5-player::cue { font-family: "Mushaf Bold", Georgia, serif; font-weight: 400; background: rgba(0,0,0,.72); }
+/* pointers: a taller invisible area makes the thin timeline easy to click */
+html:not(.touch) .osd-bar { cursor: pointer; }
+html:not(.touch) .osd-bar::before { content: ''; position: absolute; left: 0; right: 0; top: -16px; bottom: -16px; }
+
+#osd { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 4; transition: opacity .25s; }
+#osd.off { opacity: 0; }
+.osd-top { position: absolute; left: 0; right: 0; top: 0; height: 240px; padding: 50px 70px; display: flex; justify-content: space-between;
+  background: linear-gradient(180deg, rgba(0,0,0,.85), rgba(0,0,0,0)); }
+.osd-top .t { font-size: 46px; font-weight: 800; }
+.osd-top .s { font-size: 26px; color: #c9c9d3; margin-top: 8px; }
+.osd-top .clock { font-size: 34px; font-weight: 600; }
+.osd-bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 120px 70px 50px; background: linear-gradient(0deg, rgba(0,0,0,.92), rgba(0,0,0,0)); }
+.osd-bar { position: relative; height: 10px; background: rgba(255,255,255,.25); border-radius: 5px; }
+.osd-bar .buf { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255,255,255,.35); border-radius: 5px; }
+.osd-bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 5px; }
+.osd-bar .knob { position: absolute; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 6px rgba(209,21,21,.3); }
+.osd-bar .seek-tip { position: absolute; bottom: 30px; transform: translateX(-50%); background: var(--text); color: #111; padding: 6px 16px; border-radius: 6px; font-size: 26px; font-weight: 800; }
+.osd-times { display: flex; justify-content: space-between; margin-top: 16px; font-size: 26px; color: #d8d8e0; }
+.osd-hints { display: flex; gap: 34px; margin-top: 22px; font-size: 21px; color: var(--muted); }
+.osd-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 150px; height: 150px; border-radius: 50%; background: rgba(0,0,0,.55); display: grid; place-items: center; }
+.osd-center svg { width: 70px; height: 70px; }
+.osd-live { display: flex; align-items: center; gap: 30px; }
+.osd-live .logo { width: 170px; height: 100px; border-radius: 10px; background: #15151b center/contain no-repeat; flex: none; }
+.osd-live .num { font-size: 60px; font-weight: 900; color: var(--accent); }
+.osd-live .now { font-size: 30px; font-weight: 700; margin-top: 10px; }
+.osd-live .next { font-size: 23px; color: var(--muted); margin-top: 6px; }
+.live-badge { display: inline-block; background: var(--bad); color: #fff; font-size: 20px; font-weight: 800; padding: 3px 12px; border-radius: 5px; margin-left: 14px; vertical-align: middle; }
+.next-up { position: absolute; right: 70px; bottom: 210px; width: 560px; background: rgba(20,20,26,.95); border-radius: 14px; padding: 28px; z-index: 6; border: 1px solid var(--line); }
+.next-up .l { color: var(--muted); font-size: 21px; } .next-up .t { font-size: 30px; font-weight: 800; margin: 8px 0 20px; }
+.err-box { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; z-index: 6; background: rgba(20,20,26,.95); padding: 50px 70px; border-radius: 16px; max-width: 1200px; }
+.err-box h2 { font-size: 38px; margin-bottom: 16px; } .err-box p { font-size: 24px; color: var(--muted); margin-bottom: 30px; }
+.zap-list { position: absolute; left: 0; top: 0; bottom: 0; width: 720px; background: rgba(8,8,10,.94); padding: 60px 30px; z-index: 7; overflow: hidden; }
+.zap-list h3 { font-size: 30px; margin: 0 0 20px 10px; }
+.zap-list .inner { height: 900px; overflow: hidden; }
+
+/* ===== old-TV flex-gap fallback ===== */
+.no-flex-gap #top-right { gap: 0; }
+.no-flex-gap #top-right > * + * { -webkit-margin-start: 26px; margin-inline-start: 26px; }
+.no-flex-gap .chip { gap: 0; }
+.no-flex-gap .chip > * + * { -webkit-margin-start: 10px; margin-inline-start: 10px; }
+.no-flex-gap #hintbar { gap: 0; }
+.no-flex-gap #hintbar > * + * { -webkit-margin-start: 36px; margin-inline-start: 36px; }
+.no-flex-gap .hint { gap: 0; }
+.no-flex-gap .hint > * + * { -webkit-margin-start: 10px; margin-inline-start: 10px; }
+.no-flex-gap .hero .meta { gap: 0; }
+.no-flex-gap .hero .meta > * + * { -webkit-margin-start: 22px; margin-inline-start: 22px; }
+.no-flex-gap .btn { gap: 0; }
+.no-flex-gap .btn > * + * { -webkit-margin-start: 14px; margin-inline-start: 14px; }
+.no-flex-gap .row-track { gap: 0; }
+.no-flex-gap .row-track > * + * { -webkit-margin-start: 18px; margin-inline-start: 18px; }
+.no-flex-gap .ch { gap: 0; }
+.no-flex-gap .ch > * + * { -webkit-margin-start: 18px; margin-inline-start: 18px; }
+.no-flex-gap .ep { gap: 0; }
+.no-flex-gap .ep > * + * { -webkit-margin-start: 26px; margin-inline-start: 26px; }
+.no-flex-gap .ep .t { gap: 0; }
+.no-flex-gap .ep .t > * + * { -webkit-margin-start: 20px; margin-inline-start: 20px; }
+.no-flex-gap .seasons { gap: 0; }
+.no-flex-gap .seasons > * + * { -webkit-margin-start: 14px; margin-inline-start: 14px; }
+.no-flex-gap .search-box { gap: 0; }
+.no-flex-gap .search-box > * + * { -webkit-margin-start: 20px; margin-inline-start: 20px; }
+.no-flex-gap .pin-dots { gap: 0; }
+.no-flex-gap .pin-dots > * + * { -webkit-margin-start: 22px; margin-inline-start: 22px; }
+.no-flex-gap .osd-hints { gap: 0; }
+.no-flex-gap .osd-hints > * + * { -webkit-margin-start: 34px; margin-inline-start: 34px; }
+.no-flex-gap .osd-live { gap: 0; }
+.no-flex-gap .osd-live > * + * { -webkit-margin-start: 30px; margin-inline-start: 30px; }
+.no-flex-gap .btn-row { gap: 0; margin-bottom: -20px; }
+.no-flex-gap .btn-row > * { -webkit-margin-end: 20px; margin-inline-end: 20px; margin-bottom: 20px; }
+.no-flex-gap .grid { gap: 0; }
+.no-flex-gap .grid > * { margin: 0 22px 26px 0; }
+.no-flex-gap #sidebar { gap: 0; }
+.no-flex-gap #sidebar > * + * { margin-top: 6px; }
+
+/* ---------- Arabic interface: right-to-left ---------- */
+html.lang-ar .hero .kicker, html.lang-ar .menu-head, html.lang-ar #sidebar .logo .word { letter-spacing: 0; text-transform: none; } /* spacing breaks Arabic joining */
+html[dir=rtl] [dir=auto] { text-align: right; }
+html[dir=rtl] #sidebar { left: auto; right: 0; background: linear-gradient(270deg, rgba(0,0,0,.92) 0%, rgba(0,0,0,.6) 70%, rgba(0,0,0,0) 100%); }
+html[dir=rtl] #sidebar.open { background: linear-gradient(270deg, rgba(0,0,0,.97) 0%, rgba(0,0,0,.9) 75%, rgba(0,0,0,0) 100%); }
+html[dir=rtl] #sidebar .logo { padding-left: 0; padding-right: 30px; }
+html[dir=rtl] #sidebar .logo .word { margin-left: 0; margin-right: 16px; }
+html[dir=rtl] .nav-item { padding-left: 0; padding-right: 22px; }
+html[dir=rtl] .nav-item span { margin-left: 0; margin-right: 22px; }
+html[dir=rtl] .nav-item.profile { padding-left: 0; padding-right: 15px; }
+html[dir=rtl] .nav-item.profile span.pname { margin-left: 0; margin-right: 18px; }
+html[dir=rtl] #topbar { left: 0; right: 110px; padding: 0 50px 0 60px; }
+html[dir=rtl] #view, html[dir=rtl] #hintbar { left: 0; right: 110px; }
+html[dir=rtl] .hero .content { left: auto; right: 60px; text-align: right; }
+html[dir=rtl] .hero .shade {
+  background:
+    linear-gradient(270deg, rgba(10,10,12,.97) 0%, rgba(10,10,12,.75) 35%, rgba(10,10,12,.1) 70%),
+    linear-gradient(0deg, var(--bg) 0%, rgba(10,10,12,0) 40%);
+}
+html[dir=rtl] .row h2 { margin: 0 60px 14px 0; }
+html[dir=rtl] .row h2 small { margin-left: 0; margin-right: 14px; }
+html[dir=rtl] .card .badge { left: auto; right: 10px; }
+html[dir=rtl] .card .fav { right: auto; left: 10px; }
+html[dir=rtl] .card .rate { left: auto; right: 10px; }
+html[dir=rtl] .cat small { margin-left: 0; margin-right: 10px; }
+html[dir=rtl] .cat.active { border-left: 0; border-right: 5px solid var(--accent); }
+html[dir=rtl] .ch .num { text-align: left; }
+html[dir=rtl] .set-row .v { text-align: left; }
+html[dir=rtl] .pw-row .pw-toggle { margin-left: 0; margin-right: 14px; }
+html[dir=rtl] .menu-item.checked::after { margin-left: 0; margin-right: 20px; }
+html[dir=rtl] .ep .thumb .ep-badge { left: auto; right: 16px; }
+/* the number pad, PIN dots and the video player keep their left-to-right layout */
+html[dir=rtl] .pin-pad, html[dir=rtl] .pin-dots, html[dir=rtl] #player-layer { direction: ltr; }
+html[dir=rtl] #player-layer .osd-hints, html[dir=rtl] #player-layer .next-up, html[dir=rtl] #player-layer .err-box,
+html[dir=rtl] #player-layer .zap-list h3 { direction: rtl; }
+html[dir=rtl] .live-badge { margin-left: 0; margin-right: 14px; }
+
+/* ---------- YouTube channels ---------- */
+.yt-grid { padding: 20px 60px 40px; }
+.yt-ch {
+  flex: none; position: relative; width: 250px; height: 300px; border-radius: 14px; background: var(--panel);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 14px;
+  transition: transform .14s ease; will-change: transform;
+}
+.yt-ch .av {
+  width: 150px; height: 150px; border-radius: 50%; background: #2a2a2a center/cover no-repeat; margin-bottom: 18px; flex: none;
+  display: flex; align-items: center; justify-content: center; font-size: 90px; font-weight: 300; color: var(--muted);
+}
+.yt-ch .av.mdx { background: var(--accent) url(../images/logo-light.svg) center/56% no-repeat; }
+.yt-ch .nm { font-size: 24px; font-weight: 700; text-align: center; line-height: 1.25; max-height: 60px; overflow: hidden; }
+.yt-ch small { color: var(--muted); font-size: 18px; margin-top: 6px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.yt-ch.focused { background: var(--text); color: #111; transform: scale(1.06); }
+.yt-ch.focused small { color: #444; }
+.yt-ch.add .av { background: var(--panel2); }
+.no-flex-gap .yt-grid > * { margin: 0 22px 26px 0; }
+html[dir=rtl] .no-flex-gap .yt-grid > * { margin: 0 0 26px 22px; }
+
+
+/* ---------- Quran ---------- */
+@font-face {
+  font-family: "Amiri Quran"; font-style: normal; font-weight: 400; font-display: block;
+  src: url(../fonts/amiri-quran.woff2) format("woff2");
+}
+/* a soft eight-pointed-star lattice, as on mushaf covers. On the surah list it sits on its own still layer
+   behind the scrolling list, so moving through the list never re-draws it (it was re-drawn on every step) */
+.quran-bg { position: absolute; top: 0; right: 0; bottom: 0; left: 0; will-change: transform; }
+.quran-bg, .mushaf {
+  background-color: #160504;
+  background-image:
+    radial-gradient(ellipse at 50% 30%, rgba(110,20,15,.85) 0%, rgba(22,5,4,0) 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg fill='none' stroke='%23f0b9b1' stroke-opacity='.10' stroke-width='1.4'%3E%3Crect x='22' y='22' width='36' height='36'/%3E%3Crect x='22' y='22' width='36' height='36' transform='rotate(45 40 40)'/%3E%3Ccircle cx='40' cy='40' r='8'/%3E%3Cpath d='M0 40h14M66 40h14M40 0v14M40 66v14'/%3E%3C/g%3E%3C/svg%3E");
+}
+.quran-banner { text-align: center; padding: 120px 60px 26px; will-change: transform; }   /* own layer: its blurred title shadow isn't re-drawn while scrolling */
+.quran-banner .qb-title { font-family: "Amiri Quran", serif; font-size: 96px; line-height: 1.6; padding-bottom: 10px; color: #f6d2cc; text-shadow: 0 4px 30px rgba(0,0,0,.6); }
+.quran-banner .qb-sub { font-size: 24px; line-height: 1.5; color: #d9b3ad; margin: 0 0 30px; }
+.quran-banner .btn-row { justify-content: center; }
+.quran-banner .btn svg { width: 30px; height: 30px; }
+.sura-grid { padding: 10px 60px 60px; justify-content: center; }
+.sura {
+  flex: none; position: relative; width: 336px; height: 118px; border-radius: 12px; background: rgba(110,20,15,.55);
+  border: 1px solid rgba(240,185,177,.32); display: flex; align-items: center; padding: 0 22px; transition: transform .14s ease; will-change: transform;
+}
+.sura .no {
+  position: relative; width: 58px; height: 58px; flex: none; display: flex; align-items: center; justify-content: center;
+  font-size: 21px; font-weight: 800; color: #f6d2cc; -webkit-margin-end: 20px; margin-inline-end: 20px;
+}
+/* eight-pointed star around the number, as in printed mushafs */
+.sura .no::before, .sura .no::after { content: ''; position: absolute; top: 8px; left: 8px; right: 8px; bottom: 8px; border: 2px solid #f0b9b1; border-radius: 5px; }
+.sura .no::after { transform: rotate(45deg); }
+.sura .tx { min-width: 0; }
+.sura .ar { font-family: "Amiri Quran", serif; font-size: 34px; line-height: 1.6; white-space: nowrap; color: #fdf3e6; }
+.sura .en { font-size: 18px; line-height: 1.4; margin-top: 2px; color: #d9b3ad; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sura.focused { background: #fdf3e6; border-color: #f0b9b1; transform: scale(1.06); z-index: 2; }
+.sura.focused .ar { color: #6e140f; } .sura.focused .en { color: #7a4a44; } .sura.focused .no { color: #a8251d; }
+.sura.focused .no::before, .sura.focused .no::after { border-color: #a8251d; }
+.no-flex-gap .sura-grid > * { margin: 0 11px 22px; }
+
+/* full screen while reading: no sidebar, title bar or hint bar */
+#app-root.immersive #sidebar, #app-root.immersive #topbar, #app-root.immersive #hintbar { display: none; }
+#app-root.immersive #view { left: 0 !important; right: 0 !important; }
+/* opened from the "Mdluex Quran" icon: the Quran alone, without the IPTV side menu or the account chip */
+#app-root.quran-only #sidebar, #app-root.quran-only #account-chip { display: none !important; }
+#app-root.quran-only #view, #app-root.quran-only #topbar, #app-root.quran-only #hintbar { left: 0 !important; right: 0 !important; }
+.mushaf { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; }
+
+/* the page fills the screen: cream paper inside a wide floral border band between thin red rules, as in printed mushafs */
+@font-face {
+  font-family: "Mushaf Bold"; font-style: normal; font-weight: 400; font-display: block;
+  src: url(../fonts/scheherazade-regular.woff2) format("woff2");   /* Scheherazade New (SIL, OFL) */
+}
+/* TVs that can't use the page fonts: the King Fahd Complex's Madani-mushaf calligraphy as a normal text font, with
+   the matching QPC Hafs text; it draws the verse-number rosettes itself (KFGQPC licence: fonts/KFGQPC-LICENSE.txt) */
+@font-face {
+  font-family: "Mushaf Hafs"; font-style: normal; font-weight: 400; font-display: block;
+  src: url(../fonts/UthmanicHafs_V22.woff2) format("woff2");
+}
+.mushaf.hafs .mscroll { font-family: "Mushaf Hafs", "Mushaf Bold", "Amiri Quran", serif; }
+.mushaf.hafs .mflow, .mushaf.hafs .mhl { font-size: 1.1em; }   /* it draws smaller than Scheherazade at the same size; the lit-word layer (.mhl) must match the text exactly */
+.mushaf.hafs .mbasm { font-size: 1em; }
+.mushaf.hafs .mflow .end.h { display: inline; width: auto; height: auto; background: none; margin: 0 .05em; top: 0; vertical-align: baseline; color: #b3241c; }   /* the font's own rosette, in the Quran red */
+.mpaper {
+  position: absolute; top: 12px; right: 12px; bottom: 12px; left: 12px; color: #111; background: #fffaf0;
+  /* the border: corner pieces + strapwork stars, fitted a whole number of times on every side */
+  border: 72px solid #fffaf0; border-image: url(../images/q-frame.svg) 72 round;
+  outline: 3px solid #a8251d; box-shadow: 0 0 0 7px #fffaf0, 0 0 0 9px #a8251d, 0 22px 60px rgba(0,0,0,.65);
+}
+.minner {
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #fcf8dc;
+  border: 3px solid #a8251d; box-shadow: 0 0 0 4px #fffaf0, 0 0 0 6px #a8251d, inset 0 0 0 4px #fcf8dc, inset 0 0 0 5px #d0574d;
+}
+/* a twisted-rope line just inside the border */
+.minner::before { content: ''; position: absolute; top: 5px; right: 5px; bottom: 5px; left: 5px; pointer-events: none;
+  border: 12px solid transparent; border-image: url(../images/q-rope.svg) 12 round; }
+/* top line: the surah name (right) and the juz (left), each in a small framed label */
+.mtopbar { position: absolute; top: -61px; right: 60px; left: 60px; display: flex; justify-content: space-between; direction: rtl; z-index: 2; }
+.tcart {
+  min-width: 280px; height: 50px; padding: 0 34px; text-align: center; background: url(../images/q-cart.svg) center / 100% 100% no-repeat;
+  font-family: "Mushaf Bold", "Amiri Quran", serif; font-weight: 400; font-size: 28px; line-height: 50px; color: #111;
+}
+/* the text: large and bold; full lines run edge to edge, the last line of a passage is centred */
+.mscroll { position: absolute; top: 30px; right: 52px; bottom: 30px; left: 52px; overflow: hidden; font-family: "Mushaf Bold", "Amiri Quran", serif; font-weight: 400; }
+.mflow { line-height: 2.15; text-align: justify; text-align-last: center; direction: rtl; padding-bottom: 40vh; }
+/* a short surah: the header and basmala stay at the top, the verses sit in the middle of the space below */
+.mtrack { position: relative; will-change: transform; transition: transform .45s ease; }
+/* highlight layers under and over the text, sliding with it (see quran.js) */
+.mhl { position: absolute; top: 0; left: 0; right: 0; height: 0; will-change: transform; transition: transform .45s ease; pointer-events: none; }
+.mhl .hla { position: absolute; border-radius: 10px; background: linear-gradient(to bottom, rgba(0,0,0,0) 30%, rgba(232,150,140,.30) 30%, rgba(232,150,140,.30) 97%, rgba(0,0,0,0) 97%); }
+.mhl .hlw { position: absolute; white-space: nowrap; direction: rtl; text-align: justify; text-align-last: justify; color: #c4121a; -webkit-text-stroke: .03em #c4121a; }
+.mscroll.fits .mtrack { display: flex; flex-direction: column; height: 100%; }
+.mscroll.fits .mbody { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.mscroll.fits .mflow { padding-bottom: 0; }
+.mflow .ayah { border-radius: 10px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-color .25s ease; }
+.mflow .ayah.cur { background: linear-gradient(to bottom, rgba(0,0,0,0) 30%, rgba(232,150,140,.30) 30%, rgba(232,150,140,.30) 97%, rgba(0,0,0,0) 97%); }
+.mflow .w { border-radius: 8px; transition: color .12s ease, background-color .12s ease; }
+.mflow .w.allah { color: #c4121a; }
+/* the word being recited: bold and coloured (strokes thickened, so the line never re-flows) */
+.mflow .w.on { color: #c4121a; -webkit-text-stroke: .03em #c4121a; }
+.mflow .w.allah.on { color: #c4121a; -webkit-text-stroke: .03em #c4121a; }
+/* verse number: the scalloped rosette with the number exactly in its centre */
+.mflow .end {
+  display: inline-flex; align-items: center; justify-content: center; width: 1.1em; height: 1.1em; vertical-align: middle;
+  margin: 0 .14em; position: relative; top: -.02em; background: url(../images/q-ayah.svg) center / contain no-repeat;
+}
+.mflow .end b { font-family: "Cairo", sans-serif; font-weight: 700; font-size: .34em; line-height: 1; color: #111; }
+.mbasm { text-align: center; line-height: 2; font-size: .9em; }
+.ayah.basm-line { display: block; text-align: center; text-align-last: center; }
+.mbasm.g { font-size: 1em; word-spacing: .1em; }
+.mbasm.cur { background: linear-gradient(to bottom, rgba(0,0,0,0) 30%, rgba(232,150,140,.30) 30%, rgba(232,150,140,.30) 97%, rgba(0,0,0,0) 97%); }
+/* surah header: red double frame, arabesque ends, order and verse-count medallions, the name in a shaped cartouche */
+.m-sura {
+  display: flex; align-items: center; height: 2.05em; margin: .2em 0 .05em; padding: .12em .15em; direction: rtl; font-size: .85em;
+  background: #fbe3de; border: 3px solid #a8251d; box-shadow: inset 0 0 0 4px #fffaf0, inset 0 0 0 6px #d0574d;
+}
+.m-sura .arab { flex: 1; height: 96%; background: url(../images/q-end.svg) center / auto 100%; background-repeat: round no-repeat; }   /* whole links only: the chain never stops mid-shape */
+.m-sura .arab:first-child { transform: scaleX(-1); }   /* the right-hand end, mirrored */
+.m-sura .medal {
+  width: 1.8em; height: 1.8em; flex: none; margin: 0 -.04em; background: url(../images/q-medal.svg) center / contain no-repeat; position: relative; z-index: 1;   /* the chain runs into the circle */
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+.m-sura .medal small { font-family: "Mushaf Bold", serif; font-size: .3em; color: #111; }
+.m-sura .medal b { font-family: "Cairo", sans-serif; font-size: .34em; margin-top: .1em; color: #111; }
+.m-sura .cart { flex: none; width: 40%; height: 1.7em; margin: 0 .25em; display: flex; align-items: center; justify-content: center;
+  background: url(../images/q-cart.svg) center / 100% 100% no-repeat; }
+.m-sura .cart span { font-size: .95em; line-height: 1; color: #111; }
+/* Quran.com mushaf fonts: each word is one glyph of its page's font; the verse-end ornament comes from the font */
+.mushaf.qpc .mflow { line-height: 2.1; word-spacing: .08em; }
+.mflow .end.g { display: inline; width: auto; height: auto; background: none; margin: 0 .05em; top: 0; vertical-align: baseline; color: #b3241c; }   /* verse ornament in the Quran red */
+/* page number, centred at the foot of the page */
+.mnum { position: absolute; left: 50%; bottom: -61px; width: 190px; margin-left: -95px; height: 48px; z-index: 3; display: flex; align-items: center; justify-content: center;
+  background: url(../images/q-cart.svg) center / 100% 100% no-repeat; }
+.mnum b { font-family: "Mushaf Bold", "Amiri Quran", serif; font-weight: 400; font-size: 32px; line-height: 1; color: #111; }
+
+/* player bar over the pages */
+.quran-bar {
+  position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); width: 1640px; height: 108px; z-index: 5;
+  display: flex; align-items: center; padding: 0 74px; direction: rtl; color: #fdf3e6;
+  background: url(../images/q-bar.svg) center / 100% 100% no-repeat;   /* shaped like the surah-title cartouche */
+  transition: opacity .35s ease, transform .35s ease;
+}
+.quran-bar.off { opacity: 0; transform: translateX(-50%) translateY(30px); }
+.quran-bar .qbtn { width: 62px; height: 62px; flex: none; border-radius: 50%; background: #fdf3e6; color: #8a1a13; display: flex; align-items: center; justify-content: center; }
+.quran-bar .qbtn svg { width: 34px; height: 34px; }
+.quran-bar .qbtn.focused { box-shadow: 0 0 0 4px #f6e3b0; }
+.quran-bar .meta { -webkit-margin-start: 20px; margin-inline-start: 20px; width: 400px; flex: none; font-family: "Cairo", sans-serif; }
+.quran-bar .where { font-size: 25px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quran-bar .who { font-size: 19px; color: #d6c28f; }
+.quran-bar .qprog { flex: 1; min-width: 80px; height: 8px; border-radius: 4px; background: rgba(246,227,176,.22); overflow: hidden; margin: 0 20px; }
+.quran-bar .qprog i { display: block; height: 100%; width: 100%; background: #f0b9b1; border-radius: 4px; transform: scaleX(0); transform-origin: right center; will-change: transform; }
+.quran-bar .qtime { font-size: 21px; color: #d6c28f; direction: ltr; width: 130px; flex: none; text-align: center; }
+.quran-bar .qhints { display: flex; font-size: 17px; color: #b9c9bf; -webkit-margin-start: 10px; margin-inline-start: 10px; flex: none; }
+.quran-bar .qhints .hint { -webkit-margin-start: 14px; margin-inline-start: 14px; }
+.quran-bar .qhints .key { background: rgba(246,227,176,.16); color: #f6e3b0; }
+.mushaf.loading .qbtn { animation: qpulse 1s ease-in-out infinite; }
+@keyframes qpulse { 50% { opacity: .5; } }
+.quran-error { margin: auto; padding: 120px 60px; text-align: center; font-size: 34px; color: #6e140f; }
+
+/* the reader appears complete, all at once */
+.mushaf .mpaper, .mushaf .quran-bar { transition: opacity .3s ease; }
+.mushaf.preparing .mpaper, .mushaf.preparing .quran-bar { opacity: 0; }
+/* the page frame and the player bar are their own GPU layers: text highlighting never re-draws them */
+.mushaf .mpaper { will-change: transform; }
+.mushaf .quran-bar { will-change: opacity, transform; }
+
+/* Older TV engines without CSS grid (Tizen 4 = Chrome 56): the same layouts with flexbox */
+@supports not (display: grid) {
+  .account-card { display: flex; flex-wrap: wrap; }
+  .account-card > * { width: calc(25% - 12px); margin: 0 16px 16px 0; }
+  .account-card > *:nth-child(4n) { margin-right: 0; }
+  .pin-pad { display: flex; flex-wrap: wrap; width: 358px; margin: 0 auto; }
+  .pin-pad > * { width: 110px; margin: 0 14px 14px 0; }
+  .pin-pad > *:nth-child(3n) { margin-right: 0; }
+  .osd-center { display: flex; align-items: center; justify-content: center; }
+}
+/* the same, switched on by a script for engines that don't understand @supports either (Tizen 2.x) */
+html.no-grid .account-card { display: flex; flex-wrap: wrap; }
+html.no-grid .account-card > * { width: calc(25% - 12px); margin: 0 16px 16px 0; }
+html.no-grid .account-card > *:nth-child(4n) { margin-right: 0; }
+html.no-grid .pin-pad { display: flex; flex-wrap: wrap; width: 358px; margin: 0 auto; }
+html.no-grid .pin-pad > * { width: 110px; margin: 0 14px 14px 0; }
+html.no-grid .pin-pad > *:nth-child(3n) { margin-right: 0; }
+html.no-grid .osd-center { display: flex; align-items: center; justify-content: center; }
+
+/* ---------- Touchscreens (Android phones and tablets): swipe to scroll, tap, on-screen controls ---------- */
+html.touch .scroll-y, html.touch .billboard-layout > .rows, html.touch .cat-list, html.touch .grid-col, html.touch .ch-col,
+html.touch .modal .menu, html.touch .zap-list .inner { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+html.touch .row-track { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+html.touch ::-webkit-scrollbar { display: none; }
+html.touch #hintbar { display: none; }
+.touch-ctl { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
+.touch-ctl .tbtn {
+  position: absolute; pointer-events: auto; width: 120px; height: 120px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.45); color: #fff; border: 2px solid rgba(255,255,255,.35);
+}
+.touch-ctl .tbtn svg { width: 56px; height: 56px; }
+.touch-ctl .tbtn.focused { background: var(--accent); border-color: var(--accent); }
+.touch-ctl .t-close { top: 40px; left: 50px; width: 96px; height: 96px; }
+.touch-ctl .t-more { top: 40px; right: 220px; width: 96px; height: 96px; }
+.touch-ctl .t-playpause { top: 50%; left: 50%; margin: -80px 0 0 -80px; width: 160px; height: 160px; }
+.touch-ctl .t-playpause svg { width: 80px; height: 80px; }
+.touch-ctl .t-back10, .touch-ctl .t-chup { top: 50%; left: 50%; margin: -60px 0 0 -380px; }
+.touch-ctl .t-fwd10, .touch-ctl .t-chdown { top: 50%; left: 50%; margin: -60px 0 0 260px; }
+.touch-ctl .t-list { top: 40px; right: 220px; width: 96px; height: 96px; }
+.touch-ctl .t-fav { top: 40px; right: 340px; width: 96px; height: 96px; }
+.osd-bar { cursor: pointer; }
+.quran-bar .qtbtn {
+  width: 58px; height: 58px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px;
+  background: rgba(246,227,176,.16); color: #fdf3e6; -webkit-margin-start: 12px; margin-inline-start: 12px;
+}
+.quran-bar .qtbtn.focused { background: #fdf3e6; color: #8a1a13; }
+html.touch .osd-top { padding-left: 180px; }   /* room for the close button */
+
+/* LG: live preview of the focused channel inside the preview card */
+.preview-card .big-logo { position: relative; overflow: hidden; }
+.preview-card .big-logo .live-pv { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #000; object-fit: contain; opacity: 0; transition: opacity .4s; }
+.preview-card .big-logo.pv-playing .live-pv { opacity: 1; }
+/* Samsung: the TV's player shows through this window; it appears only once the picture has started */
+/* the preview box is 16:9 where a channel can play in it */
+.preview-card .big-logo.pv16 { height: auto; padding-top: 56.25%; }
+/* Samsung: the full-screen player, shrunk to the preview box (see views.js) */
+#player-layer.pv-window { background: transparent; pointer-events: none; }
+#player-layer.pv-window #av-player { width: 100%; height: 100%; }
+#player-layer.pv-window > :not(#av-player) { display: none !important; }
+.preview-card .big-logo.pv-loading:after { content: ''; position: absolute; right: 16px; bottom: 16px; width: 34px; height: 34px; border: 4px solid rgba(255,255,255,.25); border-top-color: #fff; border-radius: 50%; -webkit-animation: pvspin 1s linear infinite; animation: pvspin 1s linear infinite; }
+@-webkit-keyframes pvspin { to { -webkit-transform: rotate(360deg); } }
+@keyframes pvspin { to { transform: rotate(360deg); } }
+
+/* player: previous / all / next episode buttons, and the episode panel (Kerolosashraf7, issue #3) */
+.osd-eps { display: flex; justify-content: space-between; margin-top: 24px; }
+.osd-eps .ep-btn { display: flex; align-items: center; width: 37%; padding: 16px 24px; border-radius: 12px; background: rgba(255,255,255,.08); border: 3px solid transparent; transition: background .15s, border-color .15s; }
+.osd-eps .ep-btn.list { width: 22%; margin: 0 2%; justify-content: center; }
+.osd-eps .ep-btn.next { flex-direction: row-reverse; text-align: right; }
+.osd-eps .ep-btn .ico { width: 40px; height: 40px; flex: none; line-height: 0; margin: 0 20px 0 0; }
+.osd-eps .ep-btn .ico svg { width: 100%; height: 100%; display: block; }
+html[dir=rtl] .osd-eps .ep-btn.prev .ico svg, html[dir=rtl] .osd-eps .ep-btn.next .ico svg { transform: scaleX(-1); }   /* Arabic: previous points right */
+.osd-eps .ep-btn.next .ico { margin: 0 0 0 20px; }
+.osd-eps .ep-btn .txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.osd-eps .ep-btn .lab { font-size: 20px; color: #9a9aa8; text-transform: uppercase; letter-spacing: .06em; }
+html.lang-ar .osd-eps .ep-btn .lab { text-transform: none; letter-spacing: 0; }
+.osd-eps .ep-btn .name { font-size: 28px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.osd-eps .ep-btn.sel, .osd-eps .ep-btn.focused { background: rgba(209,21,21,.9); border-color: #fff; }
+.osd-eps .ep-btn.sel .lab, .osd-eps .ep-btn.focused .lab { color: #fff; }
+.osd-eps .ep-btn.disabled { opacity: .35; }
+.ep-panel { position: absolute; right: 0; top: 0; bottom: 0; width: 760px; background: rgba(8,8,10,.95); padding: 56px 34px 40px; z-index: 7; display: flex; flex-direction: column; }
+.ep-panel-head { margin-bottom: 18px; }
+.ep-panel-head .series { font-size: 24px; color: #9a9aa8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ep-panel-head .season { font-size: 36px; font-weight: 800; margin-top: 6px; }
+.ep-panel-head .season span { margin-right: 18px; }
+.ep-panel-head .season .arr { color: #d11515; display: inline-block; width: 30px; height: 30px; vertical-align: -2px; }
+.ep-panel-head .season .arr svg { width: 100%; height: 100%; display: block; }
+.ep-panel-head .season .arr.off { color: #343434; }
+.ep-panel .inner { flex: 1; overflow: hidden; }
+html.touch .ep-panel .inner { overflow-y: auto; }
+.ep-row { display: flex; align-items: center; padding: 18px 20px; margin-bottom: 8px; border-radius: 10px; border: 3px solid transparent; font-size: 26px; }
+.ep-row .n { width: 76px; font-weight: 800; color: #9a9aa8; flex: none; }
+.ep-row .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ep-row .d { margin-left: 16px; color: #9a9aa8; font-size: 22px; flex: none; }
+.ep-row .st { margin-left: 16px; flex: none; font-size: 22px; }
+.ep-row .st.done { color: #2ecc71; font-weight: 800; }
+.ep-row .st.now { color: #d11515; font-weight: 800; }
+.ep-row .st.prog { width: 70px; height: 8px; background: rgba(255,255,255,.2); border-radius: 4px; overflow: hidden; }
+.ep-row .st.prog i { display: block; height: 100%; background: #d11515; }
+.ep-row.current .n, .ep-row.current .t { color: #ff4a4a; }
+.ep-row.focused { background: #252525; border-color: #fff; }
+.ep-panel-hints { margin-top: 16px; font-size: 20px; color: #9a9aa8; white-space: pre; }
+html.touch .ep-panel-hints { display: none; }
+
+/* Add playlist: form on the left, phone QR code on the right */
+/* Find my server */
+.find-modal { width: 1100px; }
+.find-modal .find-status { font-size: 24px; color: var(--muted); margin-bottom: 16px; }
+.find-modal .find-list { max-height: 330px; overflow: hidden; margin-bottom: 20px; }
+.find-modal h3 { font-size: 26px; margin: 10px 0 12px; }
+.find-modal .code-input { text-transform: uppercase; letter-spacing: 6px; font-size: 34px; font-weight: 800; }
+/* QR pop-ups (subscribe, donate) */
+.qr-modal { text-align: center; max-width: 1300px; }
+.qr-modal .qr-text { font-size: 25px; color: var(--muted); max-width: 900px; margin: 0 auto 30px; }
+.qr-modal .qr-row { display: flex; justify-content: center; margin-bottom: 34px; }
+.qr-modal .qr-cell { margin: 0 30px; padding: 14px; border-radius: 16px; }
+.qr-modal .qr-cell.focused { box-shadow: 0 0 0 4px var(--text); }
+.qr-modal .qr-box { background: #fff; border-radius: 14px; padding: 8px; line-height: 0; display: inline-block; }
+.qr-modal .qr-box canvas { width: 320px; height: 320px; }
+.qr-modal .qr-label { font-size: 30px; font-weight: 800; margin-top: 16px; }
+.qr-modal .qr-url { font-size: 21px; color: var(--muted); margin-top: 4px; }
+.qr-modal .btn-row { justify-content: center; }
+html.phone .qr-modal .qr-box canvas { width: 220px; height: 220px; }
+.pl-cols { display: flex; align-items: stretch; }
+.pl-cols .pl-form { flex: 1; min-width: 0; }
+.pl-cols .pl-qr { width: 470px; flex: none; margin-left: 50px; padding-left: 50px; border-left: 1px solid var(--line); text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+html[dir=rtl] .pl-cols .pl-qr { margin-left: 0; padding-left: 0; margin-right: 50px; padding-right: 50px; border-left: 0; border-right: 1px solid var(--line); }
+.pl-qr h3 { font-size: 32px; margin-bottom: 10px; }
+.pl-qr p { font-size: 22px; margin-bottom: 20px; }
+.pl-qr .qr-box { background: #fff; border-radius: 14px; padding: 8px; line-height: 0; }
+.pl-qr .qr-box canvas { width: 400px; height: 400px; }
+.pl-qr .qr-status { margin-top: 18px; font-size: 24px; color: var(--muted); }
+.pl-qr .qr-status.ok { color: var(--ok); font-weight: 700; }
+.pl-qr .qr-status.bad { color: #ff6b6b; }
+.pl-qr .qr-safe { margin-top: 10px; font-size: 19px; color: var(--muted); }
+html[dir=rtl] .ep-panel { right: auto; left: 0; }
+html[dir=rtl] .ep-panel-head .season span { margin-right: 0; margin-left: 18px; }
+html[dir=rtl] .ep-row .d, html[dir=rtl] .ep-row .st { margin-left: 0; margin-right: 16px; }
+html[dir=rtl] .osd-eps .ep-btn .ico { margin: 0 0 0 20px; }
+html[dir=rtl] .osd-eps .ep-btn.next .ico { margin: 0 20px 0 0; }
+html[dir=rtl] .osd-eps .ep-btn.next { text-align: left; }
+.ep-panel .ep-close { position: absolute; top: 40px; right: 34px; width: 64px; height: 64px; line-height: 64px; text-align: center; border-radius: 50%; background: rgba(255,255,255,.1); font-size: 30px; display: flex; align-items: center; justify-content: center; }
+.ep-panel .ep-close svg { width: 30px; height: 30px; }
+html[dir=rtl] .ep-panel .ep-close { right: auto; left: 34px; }
+.ep-panel-head .season .arr { cursor: pointer; padding: 0 8px; }
+/* phone: bigger labels on the episode buttons and list */
+html.phone .osd-eps .ep-btn .lab { font-size: 24px; }
+html.phone .osd-eps .ep-btn .name { font-size: 30px; }
+html.phone .ep-panel { width: 820px; padding-top: 40px; }
+html.phone .ep-row { font-size: 30px; padding: 22px 20px; }
+html.phone .ep-panel-head .season { font-size: 40px; }
+html.phone .ep-panel-head .season .arr { width: 40px; height: 40px; padding: 0 22px; box-sizing: content-box; }
+/* phone: the 720-high canvas; windows scroll inside instead of running off the screen */
+html.phone .modal { max-height: 690px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 30px 40px; }
+html.phone .modal .menu { max-height: 520px; }
+html.phone .detail .hero { height: 720px; }
+html.phone #av-player, html.phone #html5-player { width: 100%; height: 100%; }
+/* touch: a taller invisible strip around the timeline so a finger can grab it */
+html.touch .osd-bar:before { content: ''; position: absolute; left: 0; right: 0; top: -26px; bottom: -26px; }
+html.phone .osd-bar { height: 14px; }

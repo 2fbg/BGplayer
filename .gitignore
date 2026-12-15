@@ -1,19 +1,45 @@
-*.iml
-.gradle
-.kotlin
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
-.env
-debug.keystore
-.android-preview/
+# Signing certificates and passwords - never publish
+*.p12
+*.pwd
+*.pri
+*.crt
+*.csr
+*.pem
+*.key
+device-profile.xml
+
+# Build output
+.buildResult/
+*.wgt
+
+# Local tooling
+.claude/
+__pycache__/
+*.pyc
+
+# The YouTube player page lives in its own repo: github.com/mdluex/mdluex-tv-player
+yt-player/
+
+# Release builds
+dist/
+
+# Rust build output and server data
+server/target/
+mdluex-data/
+*.db
+
+server/target-dist/
+
+# Android / webOS builds and signing (keys stay outside the repo)
+build/
+platforms/android/.gradle/
+platforms/android/.kotlin/
+platforms/android/build/
+platforms/android/app/build/
+platforms/android/local.properties
+platforms/android/keystore.properties
+*.jks
+*.keystore
+*.apk
+*.ipk
+tv-captures/

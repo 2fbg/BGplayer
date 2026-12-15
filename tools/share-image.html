@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Share image</title>
+<!-- Source of img/share.jpg (1200x630). Render: powershell -File tools/make_share_image.ps1 -->
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; background: #f7f5f0; color: #141416;
+    font-family: 'IBM Plex Sans', sans-serif; position: relative; }
+  .rule { position: absolute; left: 0; top: 0; width: 1200px; height: 8px; background: #d11515; }
+  .left { position: absolute; left: 64px; top: 56px; width: 490px; height: 520px;
+    display: flex; flex-direction: column; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand img { width: 38px; height: 57px; }
+  .brand span { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 34px; letter-spacing: .01em; }
+  h1 { margin: 30px 0 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 80px;
+    line-height: .95; text-transform: uppercase; }
+  h1 em { font-style: normal; color: #d11515; }
+  .ar { margin: 18px 0 0; font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 600; font-size: 26px;
+    direction: rtl; text-align: left; color: #3d3b37; }
+  .what { margin: 12px 0 0; font-size: 22px; font-weight: 500; color: #3d3b37; }
+  .what b { color: #141416; font-weight: 600; }
+  .bottom { margin-top: auto; display: flex; align-items: center; gap: 22px; }
+  .url { font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 22px; color: #fff;
+    background: #d11515; padding: 12px 18px; border-radius: 8px; }
+  .logos { display: flex; gap: 10px; }
+  .logos span { width: 46px; height: 46px; border-radius: 10px; background: #fff; border: 1px solid #ddd7cc;
+    display: flex; align-items: center; justify-content: center; }
+  .logos img { width: 30px; height: 30px; object-fit: contain; }
+  .tv { position: absolute; left: 574px; top: 120px; width: 600px; display: flex; flex-direction: column; align-items: center; }
+  .bezel { width: 100%; box-sizing: border-box; background: #141417; border-radius: 14px; padding: 11px;
+    box-shadow: 0 30px 70px rgba(40, 30, 20, .25); }
+  .bezel img { display: block; width: 100%; border-radius: 5px; }
+  .neck { width: 18%; height: 24px; background: #141417; }
+  .foot { width: 42%; height: 10px; background: #141417; border-radius: 6px; }
+  .free { position: absolute; right: 26px; top: 62px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700;
+    font-size: 26px; text-transform: uppercase; letter-spacing: .02em; }
+  .free em { font-style: normal; color: #d11515; }
+</style>
+</head>
+<body>
+  <div class="rule"></div>
+  <div class="left">
+    <div class="brand"><img src="../landing/img/logo.svg" alt=""><span>MDLUEX IPTV</span></div>
+    <h1>Your IPTV.<br><em>On the big screen.</em></h1>
+    <p class="ar">اشتراك IPTV الخاص بك، على الشاشة الكبيرة</p>
+    <p class="what">Live TV · Movies · Series · Quran · YouTube</p>
+    <div class="bottom">
+      <span class="url">iptv.mdluex.com</span>
+      <div class="logos">
+        <span><img src="../landing/img/os-samsung.svg" alt=""></span>
+        <span><img src="../landing/img/os-lg.svg" alt=""></span>
+        <span><img src="../landing/img/os-android.svg" alt=""></span>
+        <span><img src="../landing/img/os-amazonfiretv.svg" alt=""></span>
+        <span><img src="../landing/img/os-pc.svg" alt=""></span>
+      </div>
+    </div>
+  </div>
+  <div class="free">Free <em>·</em> No ads <em>·</em> No sign-up</div>
+  <div class="tv">
+    <div class="bezel"><img src="../landing/img/shots/home.jpg" alt=""></div>
+    <div class="neck"></div><div class="foot"></div>
+  </div>
+</body>
+</html>

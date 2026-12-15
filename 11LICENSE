@@ -1,0 +1,75 @@
+Mdluex Proprietary License (Source Available)
+
+Copyright (c) 2026 Mahmoud Salah (Mdluex Industries). All rights reserved.
+
+This license covers Mdluex IPTV (for Samsung, LG, Android and Windows), Mdluex IPTV Server, the installers, the
+tools, the website and all other files in this repository, including the source code, design, graphics, icons,
+texts and documentation (together, "the Software"). The source code is published so that people can see how the
+Software works and check that it is safe. It is NOT open source: publishing it does not give you any right to
+copy or reuse it.
+
+1. WHAT YOU MAY DO
+   a) Download the official, unmodified app from an official source (section 2), install it on your own devices
+      and use it for free for personal, non-commercial use.
+   b) Read the source code on GitHub, to understand how the Software works or to check it.
+   c) Use GitHub's own features on this repository (viewing it, and forking it on GitHub) only as GitHub's Terms of
+      Service require, and only to propose changes back to this repository (pull requests).
+   d) Share a link to an official source (section 2) with anyone.
+
+2. OFFICIAL SOURCES
+   https://github.com/mdluex/mdluex-iptv (releases), https://iptv.mdluex.com, and the stores and catalogs the
+   author has chosen to publish it in (Apps2Samsung and the webOS Homebrew Channel). Only the author may add or
+   remove official sources.
+
+3. WHAT YOU MAY NOT DO (unless the author has given you written permission first)
+   a) copy the Software, or any part of its source code, design, graphics or texts, into any other program,
+      website, app, library or project, whether free or paid;
+   b) modify the Software, translate it, or make any app, fork or product based on it (a "derivative work"),
+      except a GitHub fork used only to send changes back under section 1c;
+   c) redistribute the Software or any part of it: publish, upload, mirror or re-host its files or builds, or
+      share modified builds; share links to the official sources instead;
+   d) rebrand the Software, remove or change the author's name, the Mdluex Industries name, logo, links or this
+      license, or present the Software or any part of it as your own work;
+   e) sell the Software or any part of it, or charge money for access to it, installing it or support for it;
+   f) use the Software (including Mdluex IPTV Server and its reseller, credit and package features) to run paid
+      subscriptions, a paid IPTV service, reseller panels or any other business;
+   g) include the Software in a commercial product, device or service, or pre-install it on devices you sell;
+   h) publish the Software, or an app based on it, on any app store, catalog or website;
+   i) use the source code or any part of the Software to train, fine-tune or build AI or machine-learning models,
+      or to produce code or apps that copy it;
+   j) decompile, extract or re-use the code of the released builds for any of the above.
+
+4. PERMISSION
+   For anything in section 3, write to the author at hello@mdluex.com (website: https://www.mdluex.com) and wait
+   for written permission before you start. Permission is only valid in writing and only for what it names.
+
+5. CONTRIBUTIONS
+   If you send a change (a pull request, a patch or a suggestion), you agree that the author may use it in the
+   Software under this license, without payment, and you confirm that you have the right to give it.
+
+6. ENDING THIS LICENSE
+   If you break any part of this license, your right to use the Software ends at once, and you must delete every
+   copy of the Software and anything you made from it.
+
+7. ALL VERSIONS, EARLIER ONES TOO
+   From 11 December 2026 this license replaces every earlier license of the Software and applies to ALL of its
+   versions, including every earlier release, tag and commit in this repository and every copy downloaded from
+   it. Any download, use, copy, change or sharing of any version from that date on is under this license only.
+   Earlier license texts that still appear in old releases, tags or commits no longer grant anything new.
+   Permission that an earlier license gave for copies made before 11 December 2026 is withdrawn as far as the
+   law allows; where the law does not allow that, it covers only those existing copies and never any new
+   copying, sharing, change or reuse.
+
+8. THIRD-PARTY PARTS
+   Some files in the Software belong to others and keep their own licenses, which this license does not change:
+   the fonts in app/fonts (SIL Open Font License, and the King Fahd Glorious Quran Printing Complex license for
+   the KFGQPC font, see app/fonts/README.txt), FFmpeg shipped with the Windows app (its own license), the Android
+   Gradle wrapper (Apache 2.0) and the libraries and Rust crates the builds use.
+
+9. NO CONTENT INCLUDED
+   The Software contains no channels, movies, series or other content. You are responsible for only using it
+   with media and streams you have the right to watch.
+
+10. NO WARRANTY
+   The Software is provided "as is", without warranty of any kind. The author is not liable for any claim,
+   damage or other liability arising from its use.

@@ -1,0 +1,38 @@
+{
+  "paging": {
+    "page": 1,
+    "count": 1,
+    "maxPage": 1,
+    "itemsTotal": 1,
+    "prevUrl": null,
+    "nextUrl": null
+  },
+  "packages": [
+    {
+      "id": "com.mdluex.iptv",
+      "title": "Mdluex IPTV",
+      "iconUri": "https://2fbg.github.io/BGPlayer/lg/icon.png",
+      "manifestUrl": "https://github.com/2fbg/BGPlayer/releases/download/v1.6.11/com.mdluex.iptv.manifest.json",
+      "manifest": {
+        "id": "com.mdluex.iptv",
+        "version": "1.6.11",
+        "type": "web",
+        "title": "Mdluex IPTV",
+        "appDescription": "IPTV player for Xtream Codes servers",
+        "iconUri": "https://2fbg.github.io/BGPlayer/lg/icon.png",
+        "sourceUrl": "https://github.com/2fbg/BGPlayer",
+        "rootRequired": false,
+        "ipkUrl": "https://github.com/2fbg/BGPlayer/releases/download/v1.6.11/MdluexIPTV-v1.6.11-lg-webos.ipk",
+        "ipkHash": {
+          "sha256": "b64172d8e997cd9fc134c2cf0a01e02456adbf0d3d01c8088e90adae29025eb7"
+        },
+        "ipkSize": 733274
+      },
+      "pool": "non-free",
+      "shortDescription": "Netflix-style IPTV player for your own Xtream Codes subscription, plus the Mdluex Industries YouTube channel. Contains no channels. Personal use only.",
+      "requirements": {
+        "webosRelease": ">=6.0"
+      }
+    }
+  ]
+}

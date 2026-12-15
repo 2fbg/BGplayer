@@ -1,0 +1,34 @@
+# Copies landing/ to mdluex/iptv-site, which GitHub Pages serves at https://iptv.mdluex.com
+# Edit the website in landing/ here; never in iptv-site (its files are overwritten).
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths: ['landing/**', '.github/workflows/website.yml']
+  workflow_dispatch:
+
+concurrency: website
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy landing/ to iptv-site
+        env:
+          KEY: ${{ secrets.SITE_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          git clone --depth 1 git@github.com:mdluex/iptv-site.git site
+          rsync -a --delete --exclude .git --exclude CNAME --exclude .nojekyll --exclude README.md landing/ site/
+          cd site
+          git add -A
+          if git diff --cached --quiet; then echo "Website unchanged"; exit 0; fi
+          git -c user.name="$(git -C .. log -1 --format=%an)" -c user.email="$(git -C .. log -1 --format=%ae)" \
+            commit -m "Website from mdluex-iptv@${GITHUB_SHA::7}"
+          git push

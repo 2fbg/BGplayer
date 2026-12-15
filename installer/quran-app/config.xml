@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- "Mdluex Quran": a tiny Samsung TV app whose only job is to open Mdluex IPTV straight into the Quran.
+     Samsung TVs give every app one icon, so the Quran icon has to be an app of its own. The Windows installer
+     (Install-MdluexIPTV.ps1) signs and installs it next to Mdluex IPTV. -->
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://mdluex.local/quran" version="1.0.0" viewmodes="maximized">
+    <tizen:application id="MdlxQuran1.MdluexQuran" package="MdlxQuran1" required_version="2.3"/>
+    <content src="index.html"/>
+    <icon src="icon.png"/>
+    <name>Mdluex Quran</name>
+    <description>Opens the Quran in Mdluex IPTV.</description>
+    <feature name="http://tizen.org/feature/screen.size.all"/>
+    <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
+    <tizen:profile name="tv-samsung"/>
+    <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>

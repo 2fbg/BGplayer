@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add a playlist — Mdluex IPTV</title>
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#d11515">
+  <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+  <script>
+    (function () {
+      var d = document.documentElement, lang = null, theme = null;
+      try { lang = localStorage.getItem('mdx-lang'); theme = localStorage.getItem('mdx-theme'); } catch (e) {}
+      if (!lang) lang = /^ar/i.test(navigator.language || '') ? 'ar' : 'en';
+      if (!theme && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
+      d.lang = lang; d.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      d.setAttribute('data-theme', theme === 'dark' ? 'dark' : 'light');
+      var c = document.querySelector('meta[name=theme-color]');
+      if (c) c.content = theme === 'dark' ? '#0b0b0d' : '#f7f5f0';
+    })();
+  </script>
+  <style>
+    /* the site's own colours (style.css); a few extra ones for the form */
+    :root { --field: #ffffff; --ok: #1d8a3f; --bad: #c21414; }
+    [data-theme="dark"] { --field: #0f0f12; --ok: #4ccf7a; --bad: #ff5a5a; }
+
+    body { min-height: 100vh; min-height: 100dvh; }
+    .add { max-width: 500px; margin: 0 auto; padding: 18px 16px 40px; }
+    .add-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .add-top .brand { display: flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none;
+      font-family: var(--display); font-weight: 800; font-size: 26px; text-transform: uppercase; letter-spacing: .01em; }
+    .add-top .brand img { height: 38px; width: auto; }
+    .add-top .brand img.on-dark { display: none; }
+    [data-theme="dark"] .add-top .brand img.on-dark { display: block; }
+    [data-theme="dark"] .add-top .brand img.on-light { display: none; }
+    .lang { font: 600 15px var(--body); color: var(--text); background: transparent; border: 1px solid var(--line);
+      border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+    html[lang="ar"] .lang { font-family: var(--body); }
+
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 26px 20px 22px;
+      border-top: 4px solid var(--accent); }
+    .card h1 { font-size: 34px; line-height: 1; margin: 0 0 10px; }
+    .lead { color: var(--muted); margin: 0 0 6px; font-size: 16px; line-height: 1.5; }
+
+    label { display: block; font-size: 14px; font-weight: 600; margin: 18px 0 7px; color: var(--soft); }
+    .hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+    input { width: 100%; font: inherit; font-size: 16px; padding: 13px 14px; border-radius: 12px; border: 1px solid var(--line);
+      background: var(--field); color: var(--text); transition: border-color .15s; }
+    input::placeholder { color: var(--muted); opacity: .7; }
+    input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(209, 21, 21, .18); }
+    input[dir=ltr] { text-align: left; }
+    .pw { display: flex; gap: 8px; }
+    .pw input { flex: 1; min-width: 0; }
+    .ghost { flex: none; font: 600 15px var(--body); cursor: pointer; border-radius: 12px; border: 1px solid var(--line);
+      background: transparent; color: var(--text); padding: 0 16px; }
+
+    /* the M3U link: closed unless the person wants it */
+    .m3u { margin-top: 20px; border: 1px dashed var(--line); border-radius: 12px; }
+    .m3u summary { list-style: none; cursor: pointer; padding: 13px 14px; font-size: 15px; font-weight: 600; color: var(--soft);
+      display: flex; align-items: center; gap: 10px; }
+    .m3u summary::-webkit-details-marker { display: none; }
+    .m3u summary:before { content: '+'; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+      background: var(--accent); color: #fff; font-size: 17px; line-height: 1; flex: none; }
+    .m3u[open] summary:before { content: '–'; }
+    .m3u-in { padding: 0 14px 14px; }
+
+    .send { display: block; width: 100%; margin-top: 24px; border: 0; border-radius: 12px; cursor: pointer;
+      background: var(--accent); color: #fff; font: 700 18px var(--body); padding: 16px; letter-spacing: .01em;
+      box-shadow: 0 10px 24px rgba(209, 21, 21, .28); transition: background .15s, transform .1s; }
+    .send:hover { background: #b51010; }
+    .send:active { transform: translateY(1px); }
+    .send[disabled] { opacity: .65; cursor: default; box-shadow: none; }
+
+    .msg { margin-top: 14px; font-size: 15px; line-height: 1.5; }
+    .msg:empty { display: none; }
+    .msg.ok { color: var(--ok); font-weight: 600; }
+    .msg.bad { color: var(--bad); font-weight: 600; }
+    .safe { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .done { text-align: center; padding: 34px 16px; }
+    .done .big { width: 72px; height: 72px; margin: 0 auto 16px; border-radius: 50%; background: var(--accent); color: #fff;
+      display: grid; place-items: center; font-size: 40px; line-height: 1; }
+    .hide { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="add">
+    <div class="add-top">
+      <a class="brand" href="../">
+        <img class="logo on-light" src="../img/logo.svg" alt="" width="25" height="38">
+        <img class="logo on-dark" src="../img/logo-light.svg" alt="" width="25" height="38">
+        <span>Mdluex IPTV</span>
+      </a>
+      <button class="lang" id="langBtn" type="button" data-t="lang">العربية</button>
+    </div>
+
+    <div class="card" id="noCode">
+      <h1 data-t="nocode.h">Scan the code on your TV</h1>
+      <p class="lead" data-t="nocode.p">On your TV, open Mdluex IPTV and choose Add playlist. Scan the QR code it shows with your phone camera to open this page.</p>
+    </div>
+
+    <form class="card hide" id="form" autocomplete="off" novalidate>
+      <h1 data-t="h">Add a playlist to your TV</h1>
+      <p class="lead" data-t="lead">Type the login your IPTV provider gave you, then press Send. It appears on your TV by itself.</p>
+
+      <label for="name" data-t="name">Name (anything you like)</label>
+      <input id="name" type="text" dir="auto" placeholder="My IPTV" maxlength="60">
+      <label for="server" data-t="server">Server address</label>
+      <input id="server" type="url" dir="ltr" inputmode="url" placeholder="http://example.com:8080" autocapitalize="off" spellcheck="false">
+      <label for="user" data-t="user">Username</label>
+      <input id="user" type="text" dir="ltr" autocapitalize="off" spellcheck="false">
+      <label for="pass" data-t="pass">Password</label>
+      <div class="pw"><input id="pass" type="password" dir="ltr" autocapitalize="off" spellcheck="false"><button class="ghost" type="button" id="eye" data-t="show">Show</button></div>
+
+      <details class="m3u" id="m3uBox">
+        <summary data-t="m3u">Have an M3U link? Paste it here</summary>
+        <div class="m3u-in">
+          <input id="m3u" type="url" dir="ltr" inputmode="url" aria-label="M3U" placeholder="http://example.com:8080/get.php?username=…&amp;password=…" autocapitalize="off" spellcheck="false">
+          <div class="hint" data-t="m3u.hint">We take the server, username and password from it.</div>
+        </div>
+      </details>
+
+      <button class="send" type="submit" id="send" data-t="send">Send to my TV</button>
+      <div class="msg" id="msg" role="status"></div>
+      <div class="safe" data-t="safe">🔒 Encrypted on this phone with a key that only your TV has (it was inside the QR code). Nothing is stored.</div>
+    </form>
+
+    <div class="card done hide" id="done">
+      <div class="big">✓</div>
+      <h1 id="doneH" data-t="done.h">Sent!</h1>
+      <p class="lead" id="doneP" data-t="done.wait">Look at your TV. If it doesn't show up within a few seconds, check that the TV is connected to the internet.</p>
+    </div>
+  </main>
+  <script src="link.js"></script>
+</body>
+</html>
