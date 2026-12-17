@@ -33,7 +33,7 @@ var Platform = (function () {
 
   return {
     name: name,
-    version: '1.6.12',
+    version: '2.0.0',
     device: device,
     fireTV: device === 'firetv',
     colorKeys: colorKeys,

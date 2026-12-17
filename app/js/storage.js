@@ -148,8 +148,12 @@ var Store = (function () {
   /* ---- server registry (Servers.DEFAULT_SERVERS + custom entries) and shared login ---- */
   function servers() { return get('servers', []); }
   function saveServers(list) { set('servers', list || []); }
-  function globalCreds() { return get('servers_auth', { username: '', password: '', activeServerIndex: 0 }); }
-  function saveGlobalCreds(c) { set('servers_auth', Object.assign({ username: '', password: '', activeServerIndex: 0 }, c || {})); }
+  function globalCreds() {
+    var g = get('servers_auth', { username: '', password: '', activeServerIndex: 0 });
+    if (g.remember == null) g.remember = true;   // older saves always kept the login
+    return g;
+  }
+  function saveGlobalCreds(c) { set('servers_auth', Object.assign({ username: '', password: '', activeServerIndex: 0, remember: true }, c || {})); }
   /* last sync metrics per server (for badges): { totalChannels, totalVOD, totalSeries, totalGroups, updatedAt, status, percent } */
   function serverMetaAll() { return get('server_meta', {}); }
   function serverMeta(id) { return serverMetaAll()[String(id)] || null; }

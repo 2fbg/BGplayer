@@ -414,11 +414,12 @@
       box.style.width = '1000px'; box.style.maxWidth = '1000px';
       box.appendChild(h('h2', { text: T('Username and password') }));
       box.appendChild(h('p', { text: T('Used by all the servers in the list. Press OK on a box to type.') }));
-      var uIn = h('input', { class: 'input', type: 'text', value: u0, placeholder: T('Username'), dir: 'ltr' });
-      var pIn = h('input', { class: 'input', type: 'password', value: p0, placeholder: T('Password'), dir: 'ltr' });
-      Focus.make(uIn); Focus.make(pIn);
-      box.appendChild(h('div', { class: 'field' }, [h('label', { text: T('Username') }), uIn]));
-      box.appendChild(h('div', { class: 'field' }, [h('label', { text: T('Password') }), pIn]));
+              var remember = gc.remember !== false;
+        var uIn = h('input', { class: 'input', type: 'text', value: u0, placeholder: T('Username'), dir: 'ltr' });
+        var pIn = h('input', { class: 'input', type: 'password', value: remember ? p0 : '', placeholder: T('Password'), dir: 'ltr' });
+        Focus.make(uIn); Focus.make(pIn);
+        box.appendChild(h('div', { class: 'field' }, [h('label', { text: T('Username') }), uIn]));
+        box.appendChild(h('div', { class: 'field' }, [h('label', { text: T('Password') }), pIn]));
       var note = h('div', { class: 'note' });
       box.appendChild(note);
       var row = h('div', { class: 'btn-row' });
@@ -434,38 +435,61 @@
   }
   App.credentialsForm = credentialsForm;
 
+  /* Login screen: choose the server in a combo box, type username and password, choose whether to remember the password. */
   V.welcome = {
     render: function (main) {
       var servers = App.serversList();
       var gc = Store.globalCreds();
-      var def = (typeof Servers !== 'undefined' && Servers.DEFAULT_LOGIN) || { username: '' };
-      var user = gc.username || def.username;
-      var box = h('div', { class: 'welcome' }, [h('div', { class: 'mark' }), h('h1', { text: 'BGPlayer' }),
-        h('p', { text: T('Choose a server to connect. Live TV, movies and series from your IPTV account.') })]);
-      var list = h('div', { class: 'srv-list', 'data-zone': 'servers' });
-      servers.forEach(function (srv, i) {
-        var meta = Store.serverMeta(srv.id);
-        var sub = meta && meta.status === 'ok' ? T('{0} channels · {1} movies · {2} series', meta.totalChannels || 0, meta.totalVOD || 0, meta.totalSeries || 0) : '';
-        var chip = h('div', { class: 'srv-chip', data: { key: 'srv:' + srv.id } }, [
-          h('span', { class: 'srv-av', text: String(srv.name || '?').charAt(0) }),
-          h('span', { class: 'srv-nm', text: srv.name, dir: 'auto' }),
-          sub ? h('small', { class: 'srv-sub', text: sub }) : null
-        ]);
-        Focus.make(chip, function () { App.connectServer(srv); });
-        if (i === 0) chip.setAttribute('data-autofocus', '1');
-        list.appendChild(chip);
+      var def = (typeof Servers !== 'undefined' && Servers.DEFAULT_LOGIN) || { username: '', password: '' };
+      var remember = gc.remember !== false;
+      var selIdx = Math.max(0, Math.min(Math.max(0, servers.length - 1), gc.activeServerIndex || 0));
+      var selected = servers[selIdx] || null;
+      var box = h('div', { class: 'welcome login' }, [h('div', { class: 'mark' }), h('h1', { text: 'BGPlayer' }),
+        h('p', { text: T('Sign in with your IPTV account.') })]);
+      var form = h('div', { class: 'login-box', 'data-zone': 'login' });
+      // server combo: press OK opens the list of servers
+      var comboVal = h('span', { class: 'login-combo-val', text: selected ? selected.name : T('Select a server'), dir: 'auto' });
+      var combo = h('div', { class: 'input login-combo', data: { key: 'login:server' } }, [comboVal, h('span', { class: 'login-caret', text: '▾' })]);
+      Focus.make(combo, function () {
+        App.menu(T('Server'), servers.map(function (s) {
+          return { label: s.name, checked: selected && selected.id === s.id, srv: s };
+        })).then(function (it) {
+          if (!it || !it.srv) return;
+          selected = it.srv; comboVal.textContent = selected.name;
+          Focus.set(combo);
+        });
       });
-      box.appendChild(list);
-      box.appendChild(h('div', { class: 'note srv-note', text: T('Press OK on a server to connect. The login is saved on this TV.') }));
-      var r = h('div', { class: 'btn-row', style: { justifyContent: 'center' } });
-      r.appendChild(Focus.make(h('div', { class: 'btn', text: T('Username and password') + (user ? ' · ' + user : '') }), function () { credentialsForm(); }));
+      var uIn = h('input', { class: 'input', type: 'text', value: gc.username || def.username, placeholder: T('Username'), dir: 'ltr' });
+      var pIn = h('input', { class: 'input', type: 'password', value: remember ? (gc.password || def.password) : '', placeholder: T('Password'), dir: 'ltr' });
+      Focus.make(uIn); Focus.make(pIn);
+      var check = h('div', { class: 'login-check', data: { key: 'login:remember' } }, [h('span', { class: 'box' + (remember ? ' on' : '') }), h('span', { text: T('Remember password') })]);
+      Focus.make(check, function () {
+        remember = !remember;
+        check.firstChild.className = 'box' + (remember ? ' on' : '');
+      });
+      var note = h('div', { class: 'note' });
+      var goBtn = h('div', { class: 'btn primary login-go', text: T('Connect'), 'data-autofocus': '1' });
+      Focus.make(goBtn, function () {
+        if (!selected) { note.className = 'note bad'; note.textContent = T('Select a server.'); return; }
+        var u = uIn.value.replace(/^\s+|\s+$/g, ''), p = pIn.value.replace(/^\s+|\s+$/g, '');
+        if (!u || !p) { note.className = 'note bad'; note.textContent = T('Type the username and password.'); return; }
+        App.connectServer(selected, { username: u, password: p, remember: remember });
+      });
+      form.appendChild(h('div', { class: 'field' }, [h('label', { text: T('Server') }), combo]));
+      form.appendChild(h('div', { class: 'field' }, [h('label', { text: T('Username') }), uIn]));
+      form.appendChild(h('div', { class: 'field' }, [h('label', { text: T('Password') }), pIn]));
+      form.appendChild(check);
+      form.appendChild(note);
+      var r = h('div', { class: 'btn-row' });
+      r.appendChild(goBtn);
       r.appendChild(Focus.make(h('div', { class: 'btn', text: T('Other IPTV / M3U list') }), function () { playlistForm(); }));
       // the sample playlist is only for development on a PC (?demo=1), not in the released app
       if (Platform.name === 'browser' && /[?&]demo=1/.test(location.search)) r.appendChild(Focus.make(h('div', { class: 'btn', text: T('Try demo') }), function () {
         var pl = Store.savePlaylist({ name: 'Demo', demo: true, server: 'demo', username: 'demo', password: 'demo' });
         App.usePlaylist(pl); App.go('home', {}, { reset: true });
       }));
-      box.appendChild(r);
+      form.appendChild(r);
+      box.appendChild(form);
       box.appendChild(legalNotice(true));
       main.appendChild(box);
     }

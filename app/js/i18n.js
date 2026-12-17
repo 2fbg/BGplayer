@@ -57,6 +57,8 @@ var I18N = (function () {
     'Press OK on a server to connect. The login is saved on this TV.': 'اضغط OK على السيرفر للاتصال. يتم حفظ بيانات الدخول على هذا التلفزيون.',
     'Username and password': 'اسم المستخدم وكلمة المرور', 'Used by all the servers in the list. Press OK on a box to type.': 'تُستخدم لكل السيرفرات في القائمة. اضغط OK على أي خانة للكتابة.',
     'Type the username and password.': 'اكتب اسم المستخدم وكلمة المرور.', 'Login saved': 'تم حفظ بيانات الدخول', 'Other IPTV / M3U list': 'قائمة IPTV / M3U أخرى',
+    'Sign in with your IPTV account.': 'سجّل الدخول بحساب الـ IPTV الخاص بك.', 'Server': 'السيرفر', 'Remember password': 'تذكّر كلمة المرور',
+    'Connect': 'اتصال', 'Select a server': 'اختر سيرفرًا', 'Select a server.': 'اختر سيرفرًا.',
     'Press the yellow button': 'اضغط الزر الأصفر', 'Press ☰': 'اضغط ☰', 'Hold OK': 'اضغط مطوّلًا على OK',
     '{0} on a channel to add it here.': '{0} على أي قناة لإضافتها هنا.', 'No channels here.': 'لا توجد قنوات هنا.',
     'Your list is empty. {0} on any channel, movie or series to add it.': 'قائمتك فارغة. {0} على أي قناة أو فيلم أو مسلسل لإضافته.',

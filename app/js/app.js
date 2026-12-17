@@ -575,15 +575,21 @@ var App = (function () {
   }
   /* MK21-style connect: one tap on a server name. All seven servers become playlists with the shared login, so the
      app can fail over to another server, sync them in the background and find the same title on another source. */
-  function connectServer(server) {
+  function connectServer(server, login) {
     if (!server || typeof Servers === 'undefined') return;
     if (!Store.servers().length) initServers();
     var gc = Store.globalCreds();
-    if (!gc.username || !gc.password) {
+    if (login && login.username) {
+      gc.username = String(login.username).trim();
+      gc.password = String(login.password || '').trim();
+      gc.remember = login.remember !== false;
+    } else if (!gc.username || !gc.password) {
       gc.username = Servers.DEFAULT_LOGIN.username;
       gc.password = Servers.DEFAULT_LOGIN.password;
-      Store.saveGlobalCreds(gc);
+      gc.remember = gc.remember !== false;
     }
+    gc.activeServerIndex = Math.max(0, serverIndex(server.id));
+    Store.saveGlobalCreds(gc);
     var list = Store.servers();
     var existing = {};
     Store.playlists().forEach(function (p) { existing[p.id] = 1; });
@@ -603,7 +609,7 @@ var App = (function () {
     username = String(username || '').trim(); password = String(password || '').trim();
     if (!username || !password || typeof Servers === 'undefined') return false;
     var gc = Store.globalCreds();
-    Store.saveGlobalCreds({ username: username, password: password, activeServerIndex: gc.activeServerIndex || 0 });
+    Store.saveGlobalCreds({ username: username, password: password, remember: gc.remember !== false, activeServerIndex: gc.activeServerIndex || 0 });
     var servers = Store.servers().map(function (s) {
       if (s.isCustomOverride) return s;
       var c = Object.assign({}, s); delete c.username; delete c.password; return c;
@@ -876,12 +882,13 @@ var App = (function () {
     setInterval(function () { if (api && !document.hidden) refreshAccount(); }, 30 * 60 * 1000);
     safe('servers', initServers);
     var pl = Store.active();
-    if (pl) usePlaylist(pl); else renderAccountChip();
+    var needLogin = !pl || Store.globalCreds().remember === false;   // "remember password" off: sign in again on every start
+    if (pl && !needLogin) usePlaylist(pl); else renderAccountChip();
     safe('sync', function () {
       if (pl) setTimeout(function () { syncAllNow(false); }, 8000);
       if (bgSync) bgSync.onEvent(function (ev, d) { if (ev === 'done' || ev === 'fail') document.dispatchEvent(new CustomEvent('mdx-sync-changed', { detail: d })); });
     });
-    go(pl ? 'home' : 'welcome', {}, { reset: true });
+    go(pl && !needLogin ? 'home' : 'welcome', {}, { reset: true });
   }
 
   return {

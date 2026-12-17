@@ -372,6 +372,27 @@ html[dir=rtl] .srv-chip .srv-av { margin-right: 0; margin-left: 16px; }
 .srv-chip.focused { background: var(--text); color: #111; border-color: var(--accent); transform: scale(1.04); }
 .srv-chip.focused .srv-sub { color: #333; }
 .srv-note { margin: 0 0 18px; font-size: 21px; }
+/* login screen: server combo, username, password, remember password */
+.welcome.login .mark { width: 96px; height: 96px; margin-bottom: 8px; }
+.welcome.login h1 { font-size: 52px; margin-bottom: 4px; }
+.welcome.login p { font-size: 23px; margin-bottom: 16px; }
+.welcome.login .legal-note.small { margin-top: 12px; }
+.login-box { width: 760px; max-width: 1200px; text-align: start; background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 26px 34px 22px; }
+.login-box .field { margin-bottom: 14px; }
+.login-box .field label { display: block; font-size: 19px; color: var(--muted); margin-bottom: 6px; }
+.login-box .input { box-sizing: border-box; height: 62px; font-size: 26px; }
+.login-box .login-combo { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+.login-box .login-combo .login-caret { color: var(--muted); margin-left: 16px; flex: none; }
+.login-box input.input { display: block; }
+.login-check { display: inline-flex; align-items: center; height: 52px; padding: 0 12px; border-radius: 10px; font-size: 24px; cursor: pointer; }
+.login-check .box { width: 30px; height: 30px; border-radius: 8px; border: 3px solid var(--muted); margin-right: 14px; flex: none; box-sizing: border-box; }
+html[dir=rtl] .login-check .box { margin-right: 0; margin-left: 14px; }
+.login-check .box.on { background: var(--accent); border-color: var(--accent); }
+.login-check .box.on::after { content: "✓"; display: block; color: #fff; font-size: 22px; font-weight: 900; line-height: 24px; text-align: center; }
+.login-check.focused { background: var(--text); color: #111; }
+.login-check.focused .box.on { border-color: var(--accent); }
+.login-box .note { min-height: 28px; margin: 4px 2px 4px; }
+.login-box .btn-row { justify-content: flex-start; margin-top: 8px; }
 /* legal notice: highlighted, on the welcome screen, in Add playlist and in Settings */
 .legal-note { max-width: 1200px; margin: 46px auto 0; padding: 20px 28px; border-radius: 14px; border: 2px solid var(--accent);
   background: rgba(209,21,21,.12); color: var(--text); font-size: 22px; line-height: 1.5; text-align: start; }

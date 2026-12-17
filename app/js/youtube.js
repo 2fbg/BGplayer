@@ -128,8 +128,32 @@ var Channel = (function () {
     return channels[id];
   }
 
-  /* ---------- channels the viewer added (saved on this TV) ---------- */
-  function userChannels() { return (Store.settings().ytChannels || []).filter(function (c) { return c && c.id; }); }
+  /* ---------- channels saved in the list (defaults + the viewer's own) ---------- */
+  /* Channels saved on the first start: main Brazilian TV channels, MrBeast and Daniel Tigre. */
+  var DEFAULT_CHANNELS = [
+    { id: 'UCK7gScMm0je36KQxJHCn-eQ', name: 'Globo' },
+    { id: 'UCR3TOnFWDeAlT-Ho6LueDmg', name: 'SBT' },
+    { id: 'UCgHFaBJ_OL6q7gwk88UUxVg', name: 'Record' },
+    { id: 'UCc3QdwPYKXT0n_Z5OSUkmyQ', name: 'Band Brasil' },
+    { id: 'UCd7VVhgnd2eCv9JEghvR_1w', name: 'RedeTV' },
+    { id: 'UCjOJvvYe6tyEHY21OD33h8A', name: 'TV Cultura' },
+    { id: 'UCvdwhh_fDyWccR42-rReZLw', name: 'CNN Brasil' },
+    { id: 'UCX6OQ3DkcsbYNE6H8uQQuVA', name: 'MrBeast' },
+    { id: 'UChr_TfpjW3FD8jFnHRRqj6g', name: 'Daniel Tigre' }
+  ];
+  function userChannels() {
+    var s = Store.settings();
+    var list = (s.ytChannels || []).filter(function (c) { return c && c.id; });
+    if (!s.ytSeeded) {
+      var have = {};
+      list.forEach(function (c) { have[c.id] = 1; });
+      var seed = DEFAULT_CHANNELS.filter(function (c) { return !have[c.id]; }).map(function (c) { return { id: c.id, name: c.name, avatar: null }; });
+      list = seed.concat(list);
+      Store.setSetting('ytChannels', list);
+      Store.setSetting('ytSeeded', true);
+    }
+    return list;
+  }
   function addChannel(c) {
     var list = userChannels().filter(function (x) { return x.id !== c.id; });
     list.push({ id: c.id, name: c.name, avatar: c.avatar || null });
@@ -333,7 +357,7 @@ var Channel = (function () {
     if (m.ev === 'error' && pv.box) { pv.box.remove(); pv.box = pv.frame = null; }
   });
 
-  return { of: of, userChannels: userChannels, allChannels: allChannels,
+  return { DEFAULT_CHANNELS: DEFAULT_CHANNELS, of: of, userChannels: userChannels, allChannels: allChannels,
     addChannel: addChannel, removeChannel: removeChannel, avatar: avatar, search: search, resolve: resolve, isShort: isShort, shortThumb: shortThumb, thumb: thumb, stream: stream, preview: { play: previewPlay, stop: pvStop, destroy: pvDestroy, suspend: pvSuspend }, loadApi: loadApi, openInYouTubeApp: openInYouTubeApp };
 })();
 var Preview = Channel.preview;
