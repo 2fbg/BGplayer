@@ -61,7 +61,6 @@ var ICON = {
   plus: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>',
   subs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="2.5"/><path d="M5.5 5.5h13M8 2h8"/><path d="m10.5 12.5 4 2.5-4 2.5z"/></svg>',
   yt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></svg>',
-  quran: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.2 5.1 7.7 4.5 3 4.5v14c4.7 0 7.2.6 9 2 1.8-1.4 4.3-2 9-2v-14c-4.7 0-7.2.6-9 2z"/><path d="M12 6.5v14"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>'
 };
 
@@ -326,9 +325,7 @@ var App = (function () {
     { id: 'movies', label: T('Movies'), icon: 'movie' },
     { id: 'series', label: T('Series'), icon: 'series' },
     { id: 'favorites', label: T('My List'), icon: 'heart' },
-    { id: 'channel', label: T('Mdluex Channel'), icon: 'yt' },
     { id: 'ytChannels', nav: 'ytchannels', label: T('YouTube Channels'), icon: 'subs' },
-    { id: 'quran', label: T('Quran'), icon: 'quran' },
     { spacer: true },
     { id: 'settings', label: T('Settings'), icon: 'settings' }
   ];
@@ -370,7 +367,7 @@ var App = (function () {
   function switchPlaylist() {
     var list = Store.playlists(), cur = Store.active();
     if (!list.length) { if (App.playlistForm) App.playlistForm(); return; }
-    var items = list.map(function (p) { return { label: p.name + (p.demo ? T(' (demo)') : ''), value: p.demo ? '' : Api.normalizeServer(p.server).replace(/^https?:\/\//, ''), pl: p, checked: cur && cur.id === p.id }; });
+    var items = list.map(function (p) { return { label: p.name + (p.demo ? T(' (demo)') : ''), value: '', pl: p, checked: cur && cur.id === p.id }; });
     items.push({ label: T('+ Add playlist'), a: 'add' });
     items.push({ label: T('Manage playlists'), a: 'manage' });
     menu(T('Switch playlist'), items).then(function (it) {
@@ -385,7 +382,6 @@ var App = (function () {
   }
 
   function openSidebar() {
-    if (quranOnly) return;   // opened from the "Mdluex Quran" icon: no IPTV menu
     var sb = document.getElementById('sidebar');
     sb.classList.add('open');
     if (!Focus.current || !Focus.current.closest('#sidebar')) {
@@ -409,17 +405,10 @@ var App = (function () {
   }
 
   /* ---------- router ---------- */
-  var quranOnly = false;   // opened from the "Mdluex Quran" icon (until the person goes to another section)
-  /* Quran-only: the screen is the Quran alone, as an app of its own: no IPTV side menu, no account chip */
-  function setQuranOnly(on) {
-    quranOnly = !!on;
-    var r = document.getElementById('app-root');
-    if (r) r.classList.toggle('quran-only', quranOnly);
-  }
   function go(name, params, opts) {
     opts = opts || {};
     if (currentView && Focus.current && document.getElementById('view').contains(Focus.current)) currentView._lastFocus = Focus.current;
-    if (opts.reset) { stack = []; if (name !== 'quran') setQuranOnly(false); }
+    if (opts.reset) stack = [];
     if (!opts.replace || !stack.length) stack.push({ name: name, params: params || {} });
     else stack[stack.length - 1] = { name: name, params: params || {} };
     render(stack[stack.length - 1], opts);
@@ -465,8 +454,7 @@ var App = (function () {
       render(prev, { restoreKey: prev.params._restoreKey });
       return;
     }
-    // opened from the "Mdluex Quran" icon: Back from the Quran closes the app (it doesn't go to the home screen)
-    if (quranOnly && stack.length && stack[0].name === 'quran') { if (!Platform.exit()) go('home', {}, { reset: true }); return; }
+    // opened from the sidebar after a screen that has no sidebar item: go to the home screen
     if (stack.length && stack[0].name !== 'home' && Store.active()) { go('home', {}, { reset: true }); return; }
     confirm(T('Exit BGPlayer?'), null, T('Exit'), T('Stay')).then(function (ok) {
       if (!ok) return;
@@ -572,8 +560,64 @@ var App = (function () {
       var merged = Servers.syncBuiltinServersFromStorage(stored);
       var mig = Servers.migratePlaylists(merged, Store.playlists(), Store.globalCreds());
       if (mig.changed || merged.length !== stored.length) Store.saveServers(mig.servers);
+      // keep the saved playlists of the official servers on the current address (the provider changes hosts)
+      var byId = {};
+      mig.servers.forEach(function (s, i) { byId[s.id] = { s: s, i: i }; });
+      Store.playlists().forEach(function (pl) {
+        if (pl.demo || pl.type === 'm3u_file' || !byId[pl.id]) return;
+        var entry = byId[pl.id];
+        if (entry.s.isCustomOverride) return;
+        if (Servers.normBase(pl.server) === Servers.normBase(entry.s.baseUrl) && pl.serverName === entry.s.name) return;
+        Store.savePlaylist(Servers.toPlaylist(entry.s, Store.globalCreds(), entry.i));
+      });
       return mig.servers;
     } catch (e) { noteError('servers: ' + e); return null; }
+  }
+  /* MK21-style connect: one tap on a server name. All seven servers become playlists with the shared login, so the
+     app can fail over to another server, sync them in the background and find the same title on another source. */
+  function connectServer(server) {
+    if (!server || typeof Servers === 'undefined') return;
+    if (!Store.servers().length) initServers();
+    var gc = Store.globalCreds();
+    if (!gc.username || !gc.password) {
+      gc.username = Servers.DEFAULT_LOGIN.username;
+      gc.password = Servers.DEFAULT_LOGIN.password;
+      Store.saveGlobalCreds(gc);
+    }
+    var list = Store.servers();
+    var existing = {};
+    Store.playlists().forEach(function (p) { existing[p.id] = 1; });
+    list.forEach(function (srv, i) {
+      if (srv.demo || srv.sourceKind === 'm3u_file') return;
+      if (!Servers.hasLogin(srv, Store.globalCreds())) return;
+      var pl = Servers.toPlaylist(srv, Store.globalCreds(), i);
+      if (!existing[pl.id]) Store.savePlaylist(pl);
+    });
+    var idx = serverIndex(server.id);
+    var saved = Store.savePlaylist(Servers.toPlaylist(server, Store.globalCreds(), idx < 0 ? 0 : idx));
+    usePlaylist(saved);
+    go('home', {}, { reset: true });
+  }
+  /* Change the shared login of the official servers (Settings > Servers > Username and password). */
+  function setLogin(username, password) {
+    username = String(username || '').trim(); password = String(password || '').trim();
+    if (!username || !password || typeof Servers === 'undefined') return false;
+    var gc = Store.globalCreds();
+    Store.saveGlobalCreds({ username: username, password: password, activeServerIndex: gc.activeServerIndex || 0 });
+    var servers = Store.servers().map(function (s) {
+      if (s.isCustomOverride) return s;
+      var c = Object.assign({}, s); delete c.username; delete c.password; return c;
+    });
+    Store.saveServers(servers);
+    var byId = {};
+    servers.forEach(function (s, i) { byId[s.id] = { s: s, i: i }; });
+    Store.playlists().forEach(function (pl) {
+      if (pl.demo || pl.type === 'm3u_file' || !byId[pl.id]) return;
+      Store.savePlaylist(Servers.toPlaylist(byId[pl.id].s, Store.globalCreds(), byId[pl.id].i));
+    });
+    if (api && Store.active()) usePlaylist(Store.active());
+    updateProfile();
+    return true;
   }
   function upsertServerFromPlaylist(pl) {
     if (typeof Servers === 'undefined' || !pl || pl.demo) return;
@@ -837,27 +881,7 @@ var App = (function () {
       if (pl) setTimeout(function () { syncAllNow(false); }, 8000);
       if (bgSync) bgSync.onEvent(function (ev, d) { if (ev === 'done' || ev === 'fail') document.dispatchEvent(new CustomEvent('mdx-sync-changed', { detail: d })); });
     });
-    var page = '';
-    safe('launch', function () { page = Platform.startPage(); });
-    if (page === 'quran') openQuran();
-    else go(pl ? 'home' : 'welcome', {}, { reset: true });
-    // the "Mdluex Quran" icon pressed while the app is already open
-    safe('relaunch', function () { Platform.onRelaunch(function (p) { if (p === 'quran') openQuran(); }); });
-    safe('quran-icon', firstQuranIcon);
-  }
-  /* straight into the Quran, as a Quran app of its own: Back from it closes the app */
-  function openQuran() {
-    if (window.PlayerUI) PlayerUI.exit();   // a video that was playing stops (nothing happens if none)
-    closeSidebar();
-    setQuranOnly(true);
-    go('quran', {}, { reset: true });
-  }
-  /* LG: the "Mdluex Quran" icon is added the first time the app runs (Android and Windows add theirs themselves;
-     Samsung's comes from the installer). After that only the Settings switch changes it. */
-  function firstQuranIcon() {
-    if (Platform.name !== 'webos' || localStorage.getItem('mdx-quran-icon-set')) return;
-    localStorage.setItem('mdx-quran-icon-set', '1');
-    Platform.quranShortcut.set(true);
+    go(pl ? 'home' : 'welcome', {}, { reset: true });
   }
 
   return {
@@ -868,6 +892,7 @@ var App = (function () {
     usePlaylist: usePlaylist, refreshAccount: refreshAccount, describeAccount: describeAccount, renderAccountChip: renderAccountChip,
     showError: showError, refresh: refresh, remember: remember, key: injectKey,
     initServers: initServers, serversList: function () { return Store.servers(); },
+    connectServer: connectServer, setLogin: setLogin,
     switchServer: switchServer, syncAllNow: syncAllNow, syncServer: syncServer,
     findAlternative: findAlternative, searchAcrossServers: searchAcrossServers,
     logsText: logsText, noteError: noteError, bgSync: bgSync,

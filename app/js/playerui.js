@@ -959,7 +959,7 @@ var PlayerUI = (function () {
     adultNotice(ctx.series, Promise.resolve(ctx.info && ctx.info.info), 'episode:' + e.id);
   }
 
-  /* ---------- YouTube (played through the Mdluex TV Player page on GitHub Pages) ---------- */
+  /* ---------- YouTube (direct stream on TV, or the TV's own YouTube app) ---------- */
   var yt = { frame: null, t: 0, d: 0, state: -1, timer: null, readyTimer: null };
   function ytSend(cmd) {
     try { if (yt.frame && yt.frame.contentWindow) yt.frame.contentWindow.postMessage(JSON.stringify(cmd), '*'); } catch (e) {}
@@ -1016,7 +1016,7 @@ var PlayerUI = (function () {
      YouTube's player itself (app/js/ytclean.js), in HD. */
   function ytDirectWanted() { return (Platform.name === 'tizen' || Platform.name === 'webos') && Store.settings().ytNoAds !== false; }
   function playYouTube(v, startMs) {
-    common({ kind: 'yt', video: v, title: v.title, sub: v.ch || 'Mdluex Industries', key: v.trailer ? null : 'yt:' + v.id,
+    common({ kind: 'yt', video: v, title: v.title, sub: v.ch || '', key: v.trailer ? null : 'yt:' + v.id,
       meta: { type: 'yt', id: v.id, title: v.title } });
     yt.t = startMs || 0; yt.d = 0; yt.state = -1; yt.adSeen = false; yt.direct = false;
     if (ytDirectWanted()) { ytDirect(v, startMs); return; }
@@ -1039,26 +1039,9 @@ var PlayerUI = (function () {
     });
   }
   function ytEmbed(v, startMs) {
+    // the embedded YouTube page is not part of the app: offer the TV's own YouTube app instead
     yt.direct = false;
-    var holder = $('yt-holder');
-    holder.style.display = 'block';
-    holder.innerHTML = '';
-    holder.classList.add('covered');   // hidden until YouTube actually plays
-    $('player-spinner').classList.remove('hidden');
-    buildVodOsd(); showOsd();
-    if (yt.frame) yt.frame = null;
-    yt.frame = document.createElement('iframe');
-    yt.frame.setAttribute('allow', 'autoplay; encrypted-media');
-    yt.frame.src = Channel.playerUrl(v.id, { mode: 'full', start: Math.floor((startMs || 0) / 1000),
-      fit: v.short || Channel.isShort(v.id) });
-    applyYtQuality(yt.frame);
-    holder.appendChild(yt.frame);
-    if (startMs > 0) App.toast(T('Resuming from {0}', fmtTime(startMs)));
-    if (!v.trailer) ytFindNeighbours(v);   // a trailer: no channel list, it just ends
-    clearTimeout(yt.readyTimer);
-    yt.readyTimer = setTimeout(function () {
-      if (S && S.kind === 'yt' && yt.state !== 1) onError('YouTube did not start. Check the internet connection, or open it in the YouTube app.');
-    }, 25000);
+    onError(T('YouTube did not start. Check the internet connection, or open it in the YouTube app.'));
   }
   /* Quality: YouTube picks its resolution from the player's size, so we size the player accordingly
      and scale it to the screen. */

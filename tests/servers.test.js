@@ -3,14 +3,27 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Servers = require('../app/js/servers.js');
 
-test('DEFAULT_SERVERS has the seven official servers without hardcoded passwords', () => {
+test('DEFAULT_SERVERS has the seven official servers with the current addresses and no per-server login', () => {
   assert.deepEqual(Servers.DEFAULT_SERVERS.map(s => s.name), ['VLOG', 'TANNIX', 'LUB TV', 'MK21 PRÓ', 'CB6000', 'CINELON', 'MULTT TV']);
-  assert.equal(Servers.DEFAULT_SERVERS[0].baseUrl, 'http://tocombox21.cyou');
-  assert.equal(Servers.DEFAULT_SERVERS[6].baseUrl, 'http://dali-as.skin');
+  assert.deepEqual(Servers.DEFAULT_SERVERS.map(s => s.baseUrl), [
+    'http://tocombox21.cyou', 'http://lvbxsmart.xyz', 'http://fimdasuador.store', 'http://app.tigerouro.shop',
+    'http://cdn.caterlune.top', 'http://parcerialife.lat', 'http://dali-as.skin'
+  ]);
   Servers.DEFAULT_SERVERS.forEach(s => {
     assert.equal('username' in s, false);
     assert.equal('password' in s, false);
   });
+  assert.deepEqual(Servers.DEFAULT_LOGIN, { username: '601334065', password: '820866576' });
+});
+
+test('resolveByCode finds a server by partner code, number, name or part of a name', () => {
+  assert.equal(Servers.resolveByCode('21001').id, 'server_1');
+  assert.equal(Servers.resolveByCode('318246').id, 'server_2'); // TANNIX web code
+  assert.equal(Servers.resolveByCode('3').id, 'server_3');
+  assert.equal(Servers.resolveByCode('cb6000').id, 'server_5');
+  assert.equal(Servers.resolveByCode('mutt'), null);
+  assert.equal(Servers.resolveByCode('multt tv').id, 'server_7');
+  assert.equal(Servers.resolveByCode(''), null);
 });
 
 test('syncBuiltinServersFromStorage keeps custom entries and updates builtin urls unless overridden', () => {

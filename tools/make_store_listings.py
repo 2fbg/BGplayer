@@ -62,7 +62,7 @@ def main():
         if name.endswith(".ipk") and name != ipk_name:
             os.remove(os.path.join(lg, name))
 
-    big_icon = os.path.join(ROOT, "build", "webos", APP_ID, "webos-largeIcon.png")
+    big_icon = os.path.join(ROOT, "app", "icon-v2.png")
     if os.path.exists(big_icon):
         shutil.copyfile(big_icon, os.path.join(lg, "icon.png"))
     repo = {

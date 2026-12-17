@@ -353,7 +353,7 @@ var Api = (function () {
     });
     this.seriesList = series;
   }
-  // demo "trailers": the Mdluex Industries videos stand in for real trailers
+  // demo "trailers": sample YouTube videos stand in for real trailers
   function demoTrailer(n) {
     var v = (typeof CHANNEL_SNAPSHOT !== 'undefined' && CHANNEL_SNAPSHOT.videos) || [];
     return v.length ? v[(n % (v.length - 1)) + 1].id : '';

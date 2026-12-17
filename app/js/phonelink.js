@@ -1,12 +1,12 @@
 /* BGPlayer - add a playlist from your phone by scanning a QR code.
    The TV makes a random channel name and a random 256-bit key and shows them in a QR code that opens
-   https://iptv.mdluex.com/add/ on the phone. The phone encrypts the login with ChaCha20 (RFC 8439) and posts it
+   https://2fbg.github.io/BGplayer/add/ on the phone. The phone encrypts the login with ChaCha20 (RFC 8439) and posts it
    through the public ntfy.sh relay; the TV picks it up, decrypts it and fills in the form.
    The key never leaves the QR code (it is in the part of the address after '#', which browsers don't send),
    so the relay only ever sees scrambled bytes. Plain ES5 so it runs on 2018 Samsung and older LG TVs. */
 var PhoneLink = (function () {
   'use strict';
-  var RELAY = 'https://ntfy.sh/', PAGE = 'https://iptv.mdluex.com/add/';
+  var RELAY = 'https://ntfy.sh/', PAGE = 'https://2fbg.github.io/BGplayer/add/';
 
   /* ---- ChaCha20 (RFC 8439). The same function is in landing/add/link.js ---- */
   function chacha20(key, nonce, counter, data) {

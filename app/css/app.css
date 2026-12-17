@@ -11,7 +11,7 @@
   --line: #343434;
   --text: #f4f4f6;
   --muted: #9a9aa8;
-  --accent: #d11515;      /* Mdluex red (from logo) */
+  --accent: #d11515;      /* BGPlayer red */
   --accent2: #ff4a4a;
   --ok: #2ecc71;
   --warn: #f5a524;
@@ -82,7 +82,7 @@ body { font-family: "SamsungOne", "Cairo", "SamsungOneArabic", "Segoe UI", Tahom
 }
 #sidebar.open { width: 360px; background: linear-gradient(90deg, rgba(0,0,0,.97) 0%, rgba(0,0,0,.9) 75%, rgba(0,0,0,0) 100%); }
 #sidebar .logo { height: 70px; display: flex; align-items: center; padding-left: 30px; margin-bottom: 30px; }
-#sidebar .logo .mark { width: 50px; height: 76px; background: url(../images/logo-light.svg) center/contain no-repeat; flex: none; }
+#sidebar .logo .mark { width: 52px; height: 52px; background: url(../images/logo.png) center/contain no-repeat; flex: none; }
 #sidebar .logo .word { margin-left: 16px; font-size: 28px; font-weight: 800; letter-spacing: .5px; white-space: nowrap; opacity: 0; transition: opacity .15s; }
 #sidebar.open .logo .word { opacity: 1; }
 .nav-item {
@@ -357,9 +357,21 @@ html.platform-pc .osd-top { padding-left: 120px; }
 /* ---------- Welcome ---------- */
 .welcome { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; text-align: center;
   background: radial-gradient(ellipse at 50% 30%, rgba(209,21,21,.18), transparent 60%), var(--bg); }
-.welcome .mark { width: 160px; height: 241px; background: url(../images/logo-light.svg) center/contain no-repeat; margin-bottom: 40px; }
-.welcome h1 { font-size: 70px; font-weight: 900; margin-bottom: 18px; }
-.welcome p { font-size: 28px; color: var(--muted); margin-bottom: 50px; }
+.welcome .mark { width: 150px; height: 150px; background: url(../images/logo.png) center/contain no-repeat; margin-bottom: 22px; }
+.welcome h1 { font-size: 64px; font-weight: 900; margin-bottom: 10px; }
+.welcome p { font-size: 26px; color: var(--muted); margin-bottom: 28px; }
+/* server list on the welcome screen (MK21-style): seven names, one press connects */
+.srv-list { display: flex; flex-wrap: wrap; justify-content: center; max-width: 1360px; margin: 0 0 14px; }
+.srv-chip { width: 310px; height: 84px; margin: 8px; padding: 0 22px; border-radius: 16px; background: var(--panel); border: 2px solid var(--line);
+  display: flex; align-items: center; text-align: left; transition: transform .12s, background .12s; }
+.srv-chip .srv-av { width: 50px; height: 50px; border-radius: 12px; flex: none; margin-right: 16px; display: flex; align-items: center; justify-content: center;
+  font-size: 28px; font-weight: 900; color: #fff; background: linear-gradient(135deg, #5b3df5, #e50914); }
+html[dir=rtl] .srv-chip .srv-av { margin-right: 0; margin-left: 16px; }
+.srv-chip .srv-nm { font-size: 28px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.srv-chip .srv-sub { display: block; font-size: 17px; color: var(--muted); margin-top: 2px; }
+.srv-chip.focused { background: var(--text); color: #111; border-color: var(--accent); transform: scale(1.04); }
+.srv-chip.focused .srv-sub { color: #333; }
+.srv-note { margin: 0 0 18px; font-size: 21px; }
 /* legal notice: highlighted, on the welcome screen, in Add playlist and in Settings */
 .legal-note { max-width: 1200px; margin: 46px auto 0; padding: 20px 28px; border-radius: 14px; border: 2px solid var(--accent);
   background: rgba(209,21,21,.12); color: var(--text); font-size: 22px; line-height: 1.5; text-align: start; }
@@ -409,10 +421,6 @@ html.phone .legal-note { margin-top: 24px; font-size: 18px; padding: 14px 18px; 
 .loader .lbl { margin-top: 22px; font-size: 24px; color: var(--muted); letter-spacing: .02em; animation: ldpulse 1.6s ease-in-out infinite; }
 @keyframes ldpulse { 50% { opacity: .45; } }
 .view-loader { background: transparent; }
-/* Quran reader: the loader shows while the page is being prepared */
-.mushaf .q-loader { display: none; z-index: 6; }
-.mushaf.preparing .q-loader { display: flex; }
-.mushaf .q-loader .lbl { color: #f2c9c4; font-family: "Cairo", sans-serif; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------- Player ---------- */
@@ -591,190 +599,6 @@ html[dir=rtl] .live-badge { margin-left: 0; margin-right: 14px; }
 html[dir=rtl] .no-flex-gap .yt-grid > * { margin: 0 0 26px 22px; }
 
 
-/* ---------- Quran ---------- */
-@font-face {
-  font-family: "Amiri Quran"; font-style: normal; font-weight: 400; font-display: block;
-  src: url(../fonts/amiri-quran.woff2) format("woff2");
-}
-/* a soft eight-pointed-star lattice, as on mushaf covers. On the surah list it sits on its own still layer
-   behind the scrolling list, so moving through the list never re-draws it (it was re-drawn on every step) */
-.quran-bg { position: absolute; top: 0; right: 0; bottom: 0; left: 0; will-change: transform; }
-.quran-bg, .mushaf {
-  background-color: #160504;
-  background-image:
-    radial-gradient(ellipse at 50% 30%, rgba(110,20,15,.85) 0%, rgba(22,5,4,0) 70%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg fill='none' stroke='%23f0b9b1' stroke-opacity='.10' stroke-width='1.4'%3E%3Crect x='22' y='22' width='36' height='36'/%3E%3Crect x='22' y='22' width='36' height='36' transform='rotate(45 40 40)'/%3E%3Ccircle cx='40' cy='40' r='8'/%3E%3Cpath d='M0 40h14M66 40h14M40 0v14M40 66v14'/%3E%3C/g%3E%3C/svg%3E");
-}
-.quran-banner { text-align: center; padding: 120px 60px 26px; will-change: transform; }   /* own layer: its blurred title shadow isn't re-drawn while scrolling */
-.quran-banner .qb-title { font-family: "Amiri Quran", serif; font-size: 96px; line-height: 1.6; padding-bottom: 10px; color: #f6d2cc; text-shadow: 0 4px 30px rgba(0,0,0,.6); }
-.quran-banner .qb-sub { font-size: 24px; line-height: 1.5; color: #d9b3ad; margin: 0 0 30px; }
-.quran-banner .btn-row { justify-content: center; }
-.quran-banner .btn svg { width: 30px; height: 30px; }
-.sura-grid { padding: 10px 60px 60px; justify-content: center; }
-.sura {
-  flex: none; position: relative; width: 336px; height: 118px; border-radius: 12px; background: rgba(110,20,15,.55);
-  border: 1px solid rgba(240,185,177,.32); display: flex; align-items: center; padding: 0 22px; transition: transform .14s ease; will-change: transform;
-}
-.sura .no {
-  position: relative; width: 58px; height: 58px; flex: none; display: flex; align-items: center; justify-content: center;
-  font-size: 21px; font-weight: 800; color: #f6d2cc; -webkit-margin-end: 20px; margin-inline-end: 20px;
-}
-/* eight-pointed star around the number, as in printed mushafs */
-.sura .no::before, .sura .no::after { content: ''; position: absolute; top: 8px; left: 8px; right: 8px; bottom: 8px; border: 2px solid #f0b9b1; border-radius: 5px; }
-.sura .no::after { transform: rotate(45deg); }
-.sura .tx { min-width: 0; }
-.sura .ar { font-family: "Amiri Quran", serif; font-size: 34px; line-height: 1.6; white-space: nowrap; color: #fdf3e6; }
-.sura .en { font-size: 18px; line-height: 1.4; margin-top: 2px; color: #d9b3ad; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sura.focused { background: #fdf3e6; border-color: #f0b9b1; transform: scale(1.06); z-index: 2; }
-.sura.focused .ar { color: #6e140f; } .sura.focused .en { color: #7a4a44; } .sura.focused .no { color: #a8251d; }
-.sura.focused .no::before, .sura.focused .no::after { border-color: #a8251d; }
-.no-flex-gap .sura-grid > * { margin: 0 11px 22px; }
-
-/* full screen while reading: no sidebar, title bar or hint bar */
-#app-root.immersive #sidebar, #app-root.immersive #topbar, #app-root.immersive #hintbar { display: none; }
-#app-root.immersive #view { left: 0 !important; right: 0 !important; }
-/* opened from the "Mdluex Quran" icon: the Quran alone, without the IPTV side menu or the account chip */
-#app-root.quran-only #sidebar, #app-root.quran-only #account-chip { display: none !important; }
-#app-root.quran-only #view, #app-root.quran-only #topbar, #app-root.quran-only #hintbar { left: 0 !important; right: 0 !important; }
-.mushaf { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; }
-
-/* the page fills the screen: cream paper inside a wide floral border band between thin red rules, as in printed mushafs */
-@font-face {
-  font-family: "Mushaf Bold"; font-style: normal; font-weight: 400; font-display: block;
-  src: url(../fonts/scheherazade-regular.woff2) format("woff2");   /* Scheherazade New (SIL, OFL) */
-}
-/* TVs that can't use the page fonts: the King Fahd Complex's Madani-mushaf calligraphy as a normal text font, with
-   the matching QPC Hafs text; it draws the verse-number rosettes itself (KFGQPC licence: fonts/KFGQPC-LICENSE.txt) */
-@font-face {
-  font-family: "Mushaf Hafs"; font-style: normal; font-weight: 400; font-display: block;
-  src: url(../fonts/UthmanicHafs_V22.woff2) format("woff2");
-}
-.mushaf.hafs .mscroll { font-family: "Mushaf Hafs", "Mushaf Bold", "Amiri Quran", serif; }
-.mushaf.hafs .mflow, .mushaf.hafs .mhl { font-size: 1.1em; }   /* it draws smaller than Scheherazade at the same size; the lit-word layer (.mhl) must match the text exactly */
-.mushaf.hafs .mbasm { font-size: 1em; }
-.mushaf.hafs .mflow .end.h { display: inline; width: auto; height: auto; background: none; margin: 0 .05em; top: 0; vertical-align: baseline; color: #b3241c; }   /* the font's own rosette, in the Quran red */
-.mpaper {
-  position: absolute; top: 12px; right: 12px; bottom: 12px; left: 12px; color: #111; background: #fffaf0;
-  /* the border: corner pieces + strapwork stars, fitted a whole number of times on every side */
-  border: 72px solid #fffaf0; border-image: url(../images/q-frame.svg) 72 round;
-  outline: 3px solid #a8251d; box-shadow: 0 0 0 7px #fffaf0, 0 0 0 9px #a8251d, 0 22px 60px rgba(0,0,0,.65);
-}
-.minner {
-  position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #fcf8dc;
-  border: 3px solid #a8251d; box-shadow: 0 0 0 4px #fffaf0, 0 0 0 6px #a8251d, inset 0 0 0 4px #fcf8dc, inset 0 0 0 5px #d0574d;
-}
-/* a twisted-rope line just inside the border */
-.minner::before { content: ''; position: absolute; top: 5px; right: 5px; bottom: 5px; left: 5px; pointer-events: none;
-  border: 12px solid transparent; border-image: url(../images/q-rope.svg) 12 round; }
-/* top line: the surah name (right) and the juz (left), each in a small framed label */
-.mtopbar { position: absolute; top: -61px; right: 60px; left: 60px; display: flex; justify-content: space-between; direction: rtl; z-index: 2; }
-.tcart {
-  min-width: 280px; height: 50px; padding: 0 34px; text-align: center; background: url(../images/q-cart.svg) center / 100% 100% no-repeat;
-  font-family: "Mushaf Bold", "Amiri Quran", serif; font-weight: 400; font-size: 28px; line-height: 50px; color: #111;
-}
-/* the text: large and bold; full lines run edge to edge, the last line of a passage is centred */
-.mscroll { position: absolute; top: 30px; right: 52px; bottom: 30px; left: 52px; overflow: hidden; font-family: "Mushaf Bold", "Amiri Quran", serif; font-weight: 400; }
-.mflow { line-height: 2.15; text-align: justify; text-align-last: center; direction: rtl; padding-bottom: 40vh; }
-/* a short surah: the header and basmala stay at the top, the verses sit in the middle of the space below */
-.mtrack { position: relative; will-change: transform; transition: transform .45s ease; }
-/* highlight layers under and over the text, sliding with it (see quran.js) */
-.mhl { position: absolute; top: 0; left: 0; right: 0; height: 0; will-change: transform; transition: transform .45s ease; pointer-events: none; }
-.mhl .hla { position: absolute; border-radius: 10px; background: linear-gradient(to bottom, rgba(0,0,0,0) 30%, rgba(232,150,140,.30) 30%, rgba(232,150,140,.30) 97%, rgba(0,0,0,0) 97%); }
-.mhl .hlw { position: absolute; white-space: nowrap; direction: rtl; text-align: justify; text-align-last: justify; color: #c4121a; -webkit-text-stroke: .03em #c4121a; }
-.mscroll.fits .mtrack { display: flex; flex-direction: column; height: 100%; }
-.mscroll.fits .mbody { flex: 1; display: flex; flex-direction: column; justify-content: center; }
-.mscroll.fits .mflow { padding-bottom: 0; }
-.mflow .ayah { border-radius: 10px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-color .25s ease; }
-.mflow .ayah.cur { background: linear-gradient(to bottom, rgba(0,0,0,0) 30%, rgba(232,150,140,.30) 30%, rgba(232,150,140,.30) 97%, rgba(0,0,0,0) 97%); }
-.mflow .w { border-radius: 8px; transition: color .12s ease, background-color .12s ease; }
-.mflow .w.allah { color: #c4121a; }
-/* the word being recited: bold and coloured (strokes thickened, so the line never re-flows) */
-.mflow .w.on { color: #c4121a; -webkit-text-stroke: .03em #c4121a; }
-.mflow .w.allah.on { color: #c4121a; -webkit-text-stroke: .03em #c4121a; }
-/* verse number: the scalloped rosette with the number exactly in its centre */
-.mflow .end {
-  display: inline-flex; align-items: center; justify-content: center; width: 1.1em; height: 1.1em; vertical-align: middle;
-  margin: 0 .14em; position: relative; top: -.02em; background: url(../images/q-ayah.svg) center / contain no-repeat;
-}
-.mflow .end b { font-family: "Cairo", sans-serif; font-weight: 700; font-size: .34em; line-height: 1; color: #111; }
-.mbasm { text-align: center; line-height: 2; font-size: .9em; }
-.ayah.basm-line { display: block; text-align: center; text-align-last: center; }
-.mbasm.g { font-size: 1em; word-spacing: .1em; }
-.mbasm.cur { background: linear-gradient(to bottom, rgba(0,0,0,0) 30%, rgba(232,150,140,.30) 30%, rgba(232,150,140,.30) 97%, rgba(0,0,0,0) 97%); }
-/* surah header: red double frame, arabesque ends, order and verse-count medallions, the name in a shaped cartouche */
-.m-sura {
-  display: flex; align-items: center; height: 2.05em; margin: .2em 0 .05em; padding: .12em .15em; direction: rtl; font-size: .85em;
-  background: #fbe3de; border: 3px solid #a8251d; box-shadow: inset 0 0 0 4px #fffaf0, inset 0 0 0 6px #d0574d;
-}
-.m-sura .arab { flex: 1; height: 96%; background: url(../images/q-end.svg) center / auto 100%; background-repeat: round no-repeat; }   /* whole links only: the chain never stops mid-shape */
-.m-sura .arab:first-child { transform: scaleX(-1); }   /* the right-hand end, mirrored */
-.m-sura .medal {
-  width: 1.8em; height: 1.8em; flex: none; margin: 0 -.04em; background: url(../images/q-medal.svg) center / contain no-repeat; position: relative; z-index: 1;   /* the chain runs into the circle */
-  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
-}
-.m-sura .medal small { font-family: "Mushaf Bold", serif; font-size: .3em; color: #111; }
-.m-sura .medal b { font-family: "Cairo", sans-serif; font-size: .34em; margin-top: .1em; color: #111; }
-.m-sura .cart { flex: none; width: 40%; height: 1.7em; margin: 0 .25em; display: flex; align-items: center; justify-content: center;
-  background: url(../images/q-cart.svg) center / 100% 100% no-repeat; }
-.m-sura .cart span { font-size: .95em; line-height: 1; color: #111; }
-/* Quran.com mushaf fonts: each word is one glyph of its page's font; the verse-end ornament comes from the font */
-.mushaf.qpc .mflow { line-height: 2.1; word-spacing: .08em; }
-.mflow .end.g { display: inline; width: auto; height: auto; background: none; margin: 0 .05em; top: 0; vertical-align: baseline; color: #b3241c; }   /* verse ornament in the Quran red */
-/* page number, centred at the foot of the page */
-.mnum { position: absolute; left: 50%; bottom: -61px; width: 190px; margin-left: -95px; height: 48px; z-index: 3; display: flex; align-items: center; justify-content: center;
-  background: url(../images/q-cart.svg) center / 100% 100% no-repeat; }
-.mnum b { font-family: "Mushaf Bold", "Amiri Quran", serif; font-weight: 400; font-size: 32px; line-height: 1; color: #111; }
-
-/* player bar over the pages */
-.quran-bar {
-  position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); width: 1640px; height: 108px; z-index: 5;
-  display: flex; align-items: center; padding: 0 74px; direction: rtl; color: #fdf3e6;
-  background: url(../images/q-bar.svg) center / 100% 100% no-repeat;   /* shaped like the surah-title cartouche */
-  transition: opacity .35s ease, transform .35s ease;
-}
-.quran-bar.off { opacity: 0; transform: translateX(-50%) translateY(30px); }
-.quran-bar .qbtn { width: 62px; height: 62px; flex: none; border-radius: 50%; background: #fdf3e6; color: #8a1a13; display: flex; align-items: center; justify-content: center; }
-.quran-bar .qbtn svg { width: 34px; height: 34px; }
-.quran-bar .qbtn.focused { box-shadow: 0 0 0 4px #f6e3b0; }
-.quran-bar .meta { -webkit-margin-start: 20px; margin-inline-start: 20px; width: 400px; flex: none; font-family: "Cairo", sans-serif; }
-.quran-bar .where { font-size: 25px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.quran-bar .who { font-size: 19px; color: #d6c28f; }
-.quran-bar .qprog { flex: 1; min-width: 80px; height: 8px; border-radius: 4px; background: rgba(246,227,176,.22); overflow: hidden; margin: 0 20px; }
-.quran-bar .qprog i { display: block; height: 100%; width: 100%; background: #f0b9b1; border-radius: 4px; transform: scaleX(0); transform-origin: right center; will-change: transform; }
-.quran-bar .qtime { font-size: 21px; color: #d6c28f; direction: ltr; width: 130px; flex: none; text-align: center; }
-.quran-bar .qhints { display: flex; font-size: 17px; color: #b9c9bf; -webkit-margin-start: 10px; margin-inline-start: 10px; flex: none; }
-.quran-bar .qhints .hint { -webkit-margin-start: 14px; margin-inline-start: 14px; }
-.quran-bar .qhints .key { background: rgba(246,227,176,.16); color: #f6e3b0; }
-.mushaf.loading .qbtn { animation: qpulse 1s ease-in-out infinite; }
-@keyframes qpulse { 50% { opacity: .5; } }
-.quran-error { margin: auto; padding: 120px 60px; text-align: center; font-size: 34px; color: #6e140f; }
-
-/* the reader appears complete, all at once */
-.mushaf .mpaper, .mushaf .quran-bar { transition: opacity .3s ease; }
-.mushaf.preparing .mpaper, .mushaf.preparing .quran-bar { opacity: 0; }
-/* the page frame and the player bar are their own GPU layers: text highlighting never re-draws them */
-.mushaf .mpaper { will-change: transform; }
-.mushaf .quran-bar { will-change: opacity, transform; }
-
-/* Older TV engines without CSS grid (Tizen 4 = Chrome 56): the same layouts with flexbox */
-@supports not (display: grid) {
-  .account-card { display: flex; flex-wrap: wrap; }
-  .account-card > * { width: calc(25% - 12px); margin: 0 16px 16px 0; }
-  .account-card > *:nth-child(4n) { margin-right: 0; }
-  .pin-pad { display: flex; flex-wrap: wrap; width: 358px; margin: 0 auto; }
-  .pin-pad > * { width: 110px; margin: 0 14px 14px 0; }
-  .pin-pad > *:nth-child(3n) { margin-right: 0; }
-  .osd-center { display: flex; align-items: center; justify-content: center; }
-}
-/* the same, switched on by a script for engines that don't understand @supports either (Tizen 2.x) */
-html.no-grid .account-card { display: flex; flex-wrap: wrap; }
-html.no-grid .account-card > * { width: calc(25% - 12px); margin: 0 16px 16px 0; }
-html.no-grid .account-card > *:nth-child(4n) { margin-right: 0; }
-html.no-grid .pin-pad { display: flex; flex-wrap: wrap; width: 358px; margin: 0 auto; }
-html.no-grid .pin-pad > * { width: 110px; margin: 0 14px 14px 0; }
-html.no-grid .pin-pad > *:nth-child(3n) { margin-right: 0; }
-html.no-grid .osd-center { display: flex; align-items: center; justify-content: center; }
-
 /* ---------- Touchscreens (Android phones and tablets): swipe to scroll, tap, on-screen controls ---------- */
 html.touch .scroll-y, html.touch .billboard-layout > .rows, html.touch .cat-list, html.touch .grid-col, html.touch .ch-col,
 html.touch .modal .menu, html.touch .zap-list .inner { overflow-y: auto; -webkit-overflow-scrolling: touch; }
@@ -797,11 +621,6 @@ html.touch #hintbar { display: none; }
 .touch-ctl .t-list { top: 40px; right: 220px; width: 96px; height: 96px; }
 .touch-ctl .t-fav { top: 40px; right: 340px; width: 96px; height: 96px; }
 .osd-bar { cursor: pointer; }
-.quran-bar .qtbtn {
-  width: 58px; height: 58px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px;
-  background: rgba(246,227,176,.16); color: #fdf3e6; -webkit-margin-start: 12px; margin-inline-start: 12px;
-}
-.quran-bar .qtbtn.focused { background: #fdf3e6; color: #8a1a13; }
 html.touch .osd-top { padding-left: 180px; }   /* room for the close button */
 
 /* LG: live preview of the focused channel inside the preview card */

@@ -1,19 +1,22 @@
 /* Server registry: built-in servers (DEFAULT_SERVERS) + custom servers added or edited by the user.
    - syncBuiltinServersFromStorage keeps user entries and updates built-in URLs only when !isCustomOverride
-   - credentials: shared (global) username/password, optional per-server override. Never hardcoded.
+   - credentials: shared login (DEFAULT_LOGIN pre-fills the first connect, like the MK21 app); the viewer can change it
+     in Settings. A per-server login overrides the shared one.
    - maskSourceLabel hides the raw domain and credentials in the UI and in exported logs.
    Model: { id, name, baseUrl, username?, password?, isCustomOverride?, sourceKind ('xtream'|'m3u_file'), epgUrl?, lotusCode?, webCode?, enabled? } */
 var Servers = (function () {
-  /* Official list. No credentials here: username/password come from the user's login. */
+  /* Official list (same order and addresses as the MK21 / FBGs-Streaming servers.json). */
   var DEFAULT_SERVERS = [
     { id: 'server_1', name: 'VLOG', baseUrl: 'http://tocombox21.cyou', lotusCode: '21001', webCode: '303496' },
-    { id: 'server_2', name: 'TANNIX', baseUrl: 'http://ovo54.sbs', lotusCode: '21002', webCode: '318246' },
-    { id: 'server_3', name: 'LUB TV', baseUrl: 'http://coxinhasemflango.shop', lotusCode: '21005', webCode: '827164' },
+    { id: 'server_2', name: 'TANNIX', baseUrl: 'http://lvbxsmart.xyz', lotusCode: '21002', webCode: '318246' },
+    { id: 'server_3', name: 'LUB TV', baseUrl: 'http://fimdasuador.store', lotusCode: '21005', webCode: '827164' },
     { id: 'server_4', name: 'MK21 PRÓ', baseUrl: 'http://app.tigerouro.shop', lotusCode: '21003', webCode: '739285' },
     { id: 'server_5', name: 'CB6000', baseUrl: 'http://cdn.caterlune.top', lotusCode: '21004', webCode: '938124' },
     { id: 'server_6', name: 'CINELON', baseUrl: 'http://parcerialife.lat', lotusCode: '', webCode: '49375' },
     { id: 'server_7', name: 'MULTT TV', baseUrl: 'http://dali-as.skin', lotusCode: '', webCode: '428143' }
   ];
+  /* Shared login of the server list (the viewer can change it in the app; stored on the device). */
+  var DEFAULT_LOGIN = { username: '601334065', password: '820866576' };
 
   function normBase(s) {
     s = String(s || '').replace(/^\s+|\s+$/g, '');
@@ -98,6 +101,36 @@ var Servers = (function () {
     return !!(c.username && c.password) || !!(server && (server.demo || server.sourceKind === 'm3u_file'));
   }
 
+  /* Same idea as the MK21 app: type a partner code (21001, 303496…), a number (1-7), a server name or part of a name
+     and get the matching built-in server. Returns null when nothing matches. */
+  function resolveByCode(code, list) {
+    var cleaned = String(code == null ? '' : code).trim().toLowerCase();
+    if (!cleaned) return null;
+    var servers = (list || DEFAULT_SERVERS).map(normalizeServer);
+    var codes = {
+      '21001': 'server_1', '303496': 'server_1',
+      '21002': 'server_2', '318246': 'server_2',
+      '21005': 'server_3', '827164': 'server_3',
+      '21003': 'server_4', '739285': 'server_4',
+      '21004': 'server_5', '938124': 'server_5',
+      '49375': 'server_6',
+      '428143': 'server_7'
+    };
+    var byCode = function (id) { return servers.filter(function (s) { return s.id === id; })[0] || null; };
+    if (codes[cleaned]) return byCode(codes[cleaned]);
+    var num = parseInt(cleaned, 10);
+    if (!isNaN(num) && String(num) === cleaned && num >= 1 && num <= servers.length) return servers[num - 1];
+    var aliases = { vlog: 'server_1', tannix: 'server_2', lub: 'server_3', mk21: 'server_4', cb6000: 'server_5', cb6: 'server_5', cinelon: 'server_6', multt: 'server_7' };
+    for (var key in aliases) {
+      if (cleaned.indexOf(key) >= 0) { var hit = byCode(aliases[key]); if (hit) return hit; }
+    }
+    for (var i = 0; i < servers.length; i++) {
+      var s = servers[i], name = s.name.toLowerCase();
+      if (s.id.toLowerCase() === cleaned || name === cleaned || name.indexOf(cleaned) >= 0) return s;
+    }
+    return null;
+  }
+
   /* Friendly, masked label for the UI and logs: "Fonte #1 • Servidor VLOG" */
   function maskSourceLabel(index, name) {
     return 'Fonte #' + ((Number(index) || 0) + 1) + ' • Servidor ' + String(name || 'sem nome').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
@@ -165,10 +198,10 @@ var Servers = (function () {
   }
 
   return {
-    DEFAULT_SERVERS: DEFAULT_SERVERS,
+    DEFAULT_SERVERS: DEFAULT_SERVERS, DEFAULT_LOGIN: DEFAULT_LOGIN,
     normalizeServer: normalizeServer, normBase: normBase,
     builtinServers: builtinServers, syncBuiltinServersFromStorage: syncBuiltinServersFromStorage,
-    resolveCreds: resolveCreds, hasLogin: hasLogin,
+    resolveCreds: resolveCreds, hasLogin: hasLogin, resolveByCode: resolveByCode,
     maskSourceLabel: maskSourceLabel, maskServer: maskServer,
     deriveEpgUrl: deriveEpgUrl,
     toPlaylist: toPlaylist, fromPlaylist: fromPlaylist, migratePlaylists: migratePlaylists

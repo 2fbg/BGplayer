@@ -284,7 +284,7 @@ var Player = (function () {
   /* Some providers' main server only redirects /movie/ and /series/ to the real video server, and often hangs for
      ~20 s; every seek asks it again. So resolve the final address once (with quick retries) and play that; if it
      expires later, resolve again and resume at the same spot (at most once a minute).
-     From Kerolosashraf7 (github.com/mdluex/mdluex-iptv/issues/1), tested on an LG TV. */
+     Reported for the original app (issue 1), tested on an LG TV. */
   (function () {
     var realOpen = H5.open, realStop = H5.stop, tok = 0;
     function resolveFinal(url, done) {

@@ -1,17 +1,5 @@
-/* YouTube channels: Mdluex Industries (always on, with a built-in offline copy) plus channels the viewer adds.
-   Each channel: latest uploads, Videos / Shorts / Playlists tabs and its featured video. */
+/* YouTube channels added by the viewer: latest uploads, Videos / Shorts / Playlists tabs and featured video. */
 var Channel = (function () {
-  var CHANNEL_ID = 'UCPS4VJgphh0fNQAbhU6eY7w';   // Mdluex Industries
-
-  /* Player page hosted on GitHub Pages (github.com/mdluex/mdluex-tv-player): YouTube needs a real web address. */
-  var PLAYER_URL = 'https://mdluex.github.io/mdluex-tv-player/';
-  function playerUrl(id, o) {
-    o = o || {};
-    return PLAYER_URL + '?v=' + encodeURIComponent(id) + '&mode=' + (o.mode || 'full') +
-      (o.start ? '&start=' + o.start : '') + (o.random ? '&random=1' : '') +
-      (o.fit ? '&fit=1' : '') + (o.q ? '&q=' + o.q : '') +
-      (typeof I18N !== 'undefined' && I18N.lang ? '&lang=' + I18N.lang : '');   // the page's own texts (the ad screen)
-  }
 
   function thumb(id, big) { return 'https://i.ytimg.com/vi/' + id + '/' + (big ? 'maxresdefault' : 'hqdefault') + '.jpg'; }
 
@@ -58,26 +46,20 @@ var Channel = (function () {
 
   // Shorts are vertical: they must be shown uncropped
   var shortIds = {};
-  (function () { var s = typeof CHANNEL_SNAPSHOT !== 'undefined' && CHANNEL_SNAPSHOT.shorts; (s || []).forEach(function (v) { shortIds[v.id] = 1; }); })();
   function isShort(id) { return !!shortIds[id]; }
   // Shorts: the HD frame has the vertical picture in the middle; the card crops to it
   function shortThumb(id) { return 'https://i.ytimg.com/vi/' + id + '/hq720.jpg'; }
 
-  /* One channel. Only Mdluex Industries has a built-in snapshot to fall back on when offline. */
+  /* One channel the viewer added. */
   var channels = {};
   function of(id, knownName) {
-    id = id || CHANNEL_ID;
+    if (!id) return null;
     if (channels[id]) return channels[id];
-    var isMdluex = id === CHANNEL_ID;
-    var snap = isMdluex && typeof CHANNEL_SNAPSHOT !== 'undefined' ? CHANNEL_SNAPSHOT : {};
     var cache = null, tabsCache = null, featuredCache = null;
 
     function load() {
       if (cache) return Promise.resolve(cache);
-      var fallback = { name: snap.name || knownName || '', videos: snap.videos || [] };
       return feedOf('channel_id=' + id)
-        .then(function (d) { if (!d.videos.length && fallback.videos.length) throw new Error('empty'); return d; })
-        .catch(function () { return fallback; })
         .then(function (d) {
           if (!d.name) d.name = knownName || 'YouTube';
           d.videos.forEach(function (v) { if (!v.ch) v.ch = d.name; if (!v.chId) v.chId = id; });
@@ -89,8 +71,8 @@ var Channel = (function () {
     function tabs() {
       if (tabsCache) return tabsCache;
       var up = id.slice(2);
-      var videos = feedOf('playlist_id=UULF' + up).then(function (d) { return d.videos; }).catch(function () { return snap.longVideos || null; });
-      var shorts = feedOf('playlist_id=UUSH' + up).then(function (d) { return d.videos; }).catch(function () { return snap.shorts || []; });
+      var videos = feedOf('playlist_id=UULF' + up).then(function (d) { return d.videos; }).catch(function () { return []; });
+      var shorts = feedOf('playlist_id=UUSH' + up).then(function (d) { return d.videos; }).catch(function () { return []; });
       var playlists = fetchText('https://www.youtube.com/channel/' + id + '/playlists', 12000)
         .then(function (html) {
           var ids = [], re = /"playlistId":"(PL[\w-]+)"/g, m;
@@ -101,7 +83,7 @@ var Channel = (function () {
           }));
         })
         .then(function (list) { list = list.filter(function (p) { return p && p.videos.length; }); if (!list.length) throw new Error('empty'); return list; })
-        .catch(function () { return snap.playlists || []; });
+        .catch(function () { return []; });
       tabsCache = Promise.all([videos, shorts, playlists, load()]).then(function (r) {
         r[1].forEach(function (v) { shortIds[v.id] = 1; });
         // channels without the "long videos" list: use the latest uploads that are not Shorts
@@ -113,10 +95,10 @@ var Channel = (function () {
     }
 
     /* Featured video set on the channel page (changes on YouTube are picked up automatically).
-       Order: live channel page -> last value seen on this TV -> built-in snapshot -> latest upload. */
+       Order: live channel page -> last value seen on this TV -> latest upload. */
     function featured() {
       if (featuredCache) return Promise.resolve(featuredCache);
-      var key = isMdluex ? 'mdx_yt_featured' : 'mdx_yt_featured_' + id;
+      var key = 'mdx_yt_featured_' + id;
       var saved = null;
       try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
       return fetchText('https://www.youtube.com/channel/' + id, 10000)
@@ -129,7 +111,7 @@ var Channel = (function () {
           try { localStorage.setItem(key, JSON.stringify(f)); } catch (e) {}
           return f;
         })
-        .catch(function () { return saved || snap.featured || null; })
+        .catch(function () { return saved || null; })
         .then(function (f) {
           return load().then(function (ch) {
             if (!f) f = ch.videos[0] || null;
@@ -142,29 +124,26 @@ var Channel = (function () {
           });
         });
     }
-    channels[id] = { id: id, isMdluex: isMdluex, load: load, tabs: tabs, featured: featured };
+    channels[id] = { id: id, load: load, tabs: tabs, featured: featured };
     return channels[id];
   }
 
   /* ---------- channels the viewer added (saved on this TV) ---------- */
-  function userChannels() { return (Store.settings().ytChannels || []).filter(function (c) { return c && c.id && c.id !== CHANNEL_ID; }); }
+  function userChannels() { return (Store.settings().ytChannels || []).filter(function (c) { return c && c.id; }); }
   function addChannel(c) {
     var list = userChannels().filter(function (x) { return x.id !== c.id; });
     list.push({ id: c.id, name: c.name, avatar: c.avatar || null });
     Store.setSetting('ytChannels', list);
   }
   function removeChannel(id) {
-    if (id === CHANNEL_ID) return;   // Mdluex Industries is always on
     Store.setSetting('ytChannels', userChannels().filter(function (x) { return x.id !== id; }));
     delete channels[id];
   }
-  /* The channel's real profile picture, read from its YouTube page (og:image) and remembered on this TV.
-     Mdluex Industries also has a built-in copy for when YouTube can't be reached. */
-  var MDLUEX_AVATAR = 'https://yt3.ggpht.com/jhtpG11x04FcwjDOaaZkRtdd1eMqvrNI2UvBPgv9ORHC7lXVHMgJHK-2Z8N3AzpykQprMkh6ww=s240-c-k-c0x00ffffff-no-rj-mo';
+  /* The channel's real profile picture, read from its YouTube page (og:image) and remembered on this TV. */
   var avatarJobs = {};
   function savedAvatar(id) {
     try { var a = JSON.parse(localStorage.getItem('mdx_yt_avatars') || '{}')[id]; if (a) return a; } catch (e) {}
-    return id === CHANNEL_ID ? MDLUEX_AVATAR : null;
+    return null;
   }
   function avatar(id) {
     if (avatarJobs[id]) return avatarJobs[id];
@@ -177,11 +156,9 @@ var Channel = (function () {
     }).catch(function () { return savedAvatar(id); });
     return avatarJobs[id];
   }
-  /* every channel shown in the app: Mdluex Industries first, then the viewer's */
+  /* every channel shown in the app: the viewer's own */
   function allChannels() {
-    var snap = typeof CHANNEL_SNAPSHOT !== 'undefined' ? CHANNEL_SNAPSHOT : {};
-    return [{ id: CHANNEL_ID, name: snap.name || 'Mdluex Industries', avatar: savedAvatar(CHANNEL_ID), fixed: true }]
-      .concat(userChannels().map(function (c) { return Object.assign({}, c, { avatar: savedAvatar(c.id) || c.avatar }); }));
+    return userChannels().map(function (c) { return Object.assign({}, c, { avatar: savedAvatar(c.id) || c.avatar }); });
   }
 
   /* Find channels by name (YouTube's channel search). */
@@ -340,22 +317,9 @@ var Channel = (function () {
         if (frames.length === 1) { show(); pv.timer = setInterval(show, 4000); }
       });
     });
-    // the real (muted) video fades in over the slideshow once it is actually playing
-    if (Store.settings().videoPreviews !== false) {
-      setTimeout(function () {
-        if (pv.token !== token || !el.isConnected) return;
-        var box = document.createElement('div');
-        box.className = 'pv-video';
-        var f = document.createElement('iframe');
-        f.setAttribute('allow', 'autoplay; encrypted-media');
-        f.src = playerUrl(id, { mode: 'preview', random: random, q: 'small' });
-        box.appendChild(f);
-        el.appendChild(box);
-        pv.frame = f; pv.box = box;
-      }, 4000);   // only after you stay on one item: browsing stays smooth (slideshow only)
-    }
+    // the real (muted) video preview is not loaded here: YouTube's player page is not part of the app
   }
-  // preview player reports "playing" -> show it
+  // preview player messages are ignored (no embedded player)
   window.addEventListener('message', function (e) {
     if (!pv.frame || e.source !== pv.frame.contentWindow) return;
     var m; try { m = JSON.parse(e.data); } catch (x) { return; }
@@ -369,8 +333,7 @@ var Channel = (function () {
     if (m.ev === 'error' && pv.box) { pv.box.remove(); pv.box = pv.frame = null; }
   });
 
-  var mdluex = of(CHANNEL_ID);
-  return { load: mdluex.load, featured: mdluex.featured, tabs: mdluex.tabs, of: of, userChannels: userChannels, allChannels: allChannels,
-    addChannel: addChannel, removeChannel: removeChannel, avatar: avatar, search: search, resolve: resolve, isShort: isShort, shortThumb: shortThumb, thumb: thumb, playerUrl: playerUrl, stream: stream, preview: { play: previewPlay, stop: pvStop, destroy: pvDestroy, suspend: pvSuspend }, loadApi: loadApi, openInYouTubeApp: openInYouTubeApp, CHANNEL_ID: CHANNEL_ID };
+  return { of: of, userChannels: userChannels, allChannels: allChannels,
+    addChannel: addChannel, removeChannel: removeChannel, avatar: avatar, search: search, resolve: resolve, isShort: isShort, shortThumb: shortThumb, thumb: thumb, stream: stream, preview: { play: previewPlay, stop: pvStop, destroy: pvDestroy, suspend: pvSuspend }, loadApi: loadApi, openInYouTubeApp: openInYouTubeApp };
 })();
 var Preview = Channel.preview;

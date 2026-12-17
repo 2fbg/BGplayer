@@ -1,6 +1,6 @@
 /* Compatibility for older TV engines (LG webOS 3–5 = Chrome 38–68, Samsung Tizen 4 = Chrome 56).
    Each feature is added only when the engine lacks it, so newer TVs are untouched.
-   Based on the old-LG fixes by Kerolosashraf7 (github.com/mdluex/mdluex-iptv/issues/1 and /3). */
+   Based on the old-LG fixes reported for the original app (issues 1 and 3). */
 /* ---- Tizen 2.x (2015-2016 Samsung TVs, an old WebKit) also lacks these ---- */
 (function () {
   /* Promise (a compact implementation of the standard behaviour) */

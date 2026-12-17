@@ -4,7 +4,7 @@
 
   /* ================= shared helpers ================= */
   function hashStr(s) { var x = 0; for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return Math.abs(x); }
-  /* Placeholder art for titles without a picture: a gradient in shades of the Mdluex red (from crimson to deep
+  /* Placeholder art for titles without a picture: a gradient in shades of the BGPlayer red (from crimson to deep
      wine, fading into the app's near-black), picked from the name so the same title always looks the same. */
   function grad(t) {
     var x = hashStr(t || '?'), hue = (350 + x % 18) % 360, sat = 62 + (x >> 5) % 22, lit = 24 + (x >> 9) % 14, ang = 120 + (x >> 13) % 50;
@@ -106,10 +106,9 @@
   function needPlaylist(main) {
     if (App.api) return false;
     var box = h('div', { class: 'welcome' }, [h('div', { class: 'mark' }), h('h1', { text: T('Add your IPTV account'), style: { fontSize: '54px' } }),
-      h('p', { text: T('Live TV, movies and series need an IPTV playlist. Mdluex Channel works without one.') })]);
+      h('p', { text: T('Live TV, movies and series need an IPTV playlist.') })]);
     var r = h('div', { class: 'btn-row' });
     r.appendChild(Focus.make(h('div', { class: 'btn primary', text: T('Add playlist'), 'data-autofocus': '1' }), function () { playlistForm(); }));
-    r.appendChild(Focus.make(h('div', { class: 'btn', text: T('Watch Mdluex Channel') }), function () { App.go('channel', {}, { reset: true }); }));
     box.appendChild(r);
     main.appendChild(box);
     return true;
@@ -292,13 +291,13 @@
   }
 
   /* Banner contents for each kind of card. */
-  var ytCtx = null;   // the YouTube channel whose page is open ({ id, name }); null = Mdluex Industries
+  var ytCtx = null;   // the YouTube channel whose page is open ({ id, name })
   function heroForYt(v) {
-    var chan = ytCtx || (!v.ch || v.ch === 'Mdluex Industries' ? { id: Channel.CHANNEL_ID, name: 'Mdluex Industries' } : null);
+    var chan = ytCtx || (v.ch ? { id: v.chId, name: v.ch } : null);
     var buttons = [{ label: 'Play', icon: 'play', onSelect: function () { askResume('yt:' + v.id).then(function (s) { if (s != null) PlayerUI.playYouTube(v, s); }); } },
       { label: 'Open in YouTube app', icon: 'yt', onSelect: function () { Channel.openInYouTubeApp(v.id); } }];
-    if (chan) buttons.push({ label: 'Subscribe', icon: 'bell', onSelect: function () { subscribe(chan, v.id); } });
-    return { kicker: (v.ch || 'Mdluex Industries') + ' · ' + T('YouTube'), title: v.title, img: Channel.thumb(v.id, true), plot: v.desc,
+    if (chan && chan.id) buttons.push({ label: 'Subscribe', icon: 'bell', onSelect: function () { subscribe(chan, v.id); } });
+    return { kicker: v.ch ? v.ch + ' · ' + T('YouTube') : T('YouTube'), title: v.title, img: Channel.thumb(v.id, true), plot: v.desc,
       meta: [v.published ? fmtDate(Date.parse(v.published)) : null], buttons: buttons, preview: { id: v.id, random: true } };
   }
 
@@ -341,11 +340,6 @@
         App.toast('Press Subscribe under the video');
       } }]);
   }
-  var DONATE = [{ url: 'https://patreon.com/mdluex', label: 'Patreon' }, { url: 'https://ipn.eg/S/mdluex/instapay/0lbsYt', label: 'InstaPay', sub: 'mdluex@instapay' }];
-  function donate() {
-    qrWindow(T('Support BGPlayer'), T('BGPlayer is free. If you enjoy it, you can support it: scan a code with your phone camera.'), DONATE, []);
-  }
-  App.donate = donate;
   function heroForMovie(m) {
     return { kicker: 'Movie', title: m.name, img: m.icon, portrait: true, meta: [rating(m.rating), m.year ? String(m.year).slice(0, 4) : null],
       buttons: [{ label: 'Play', icon: 'play', onSelect: function () { playMovie(m); } }, { label: 'More info', icon: 'info', onSelect: function () { openMovie(m); } }],
@@ -395,7 +389,7 @@
     'BGPlayer is only a media player. It does not provide, host, sell or include any channels, movies, series, playlists or other content, and it is not connected to any IPTV provider.',
     'It does not provide hacked, pirated, cracked or otherwise illegal content, and it must not be used to watch such content.',
     'You alone are responsible for the content you open in the app and for having the right or licence to watch it. Use it only with content and subscriptions you are legally allowed to use.',
-    'The author (Mahmoud Salah / Mdluex Industries) is not responsible for any misuse of BGPlayer or BGPlayer Server.'
+    'The author of BGPlayer is not responsible for any misuse of BGPlayer.'
   ];
   var LEGAL_TINY = 'BGPlayer is only a player with no content of its own. Use it only with content you have the right to watch.';
   function legalNotice(small) {
@@ -411,20 +405,68 @@
   }
 
   /* ================= Welcome ================= */
+  /* Shared login of the official servers (MK21-style: one list, one username and password). */
+  function credentialsForm() {
+    var gc = Store.globalCreds();
+    var def = (typeof Servers !== 'undefined' && Servers.DEFAULT_LOGIN) || { username: '', password: '' };
+    var u0 = gc.username || def.username, p0 = gc.password || def.password;
+    App.modal(function (box, m) {
+      box.style.width = '1000px'; box.style.maxWidth = '1000px';
+      box.appendChild(h('h2', { text: T('Username and password') }));
+      box.appendChild(h('p', { text: T('Used by all the servers in the list. Press OK on a box to type.') }));
+      var uIn = h('input', { class: 'input', type: 'text', value: u0, placeholder: T('Username'), dir: 'ltr' });
+      var pIn = h('input', { class: 'input', type: 'password', value: p0, placeholder: T('Password'), dir: 'ltr' });
+      Focus.make(uIn); Focus.make(pIn);
+      box.appendChild(h('div', { class: 'field' }, [h('label', { text: T('Username') }), uIn]));
+      box.appendChild(h('div', { class: 'field' }, [h('label', { text: T('Password') }), pIn]));
+      var note = h('div', { class: 'note' });
+      box.appendChild(note);
+      var row = h('div', { class: 'btn-row' });
+      row.appendChild(Focus.make(h('div', { class: 'btn primary', text: T('Save'), 'data-autofocus': '1' }), function () {
+        if (!App.setLogin(uIn.value, pIn.value)) { note.className = 'note bad'; note.textContent = T('Type the username and password.'); return; }
+        m.close();
+        App.toast(T('Login saved'));
+        App.refresh();
+      }));
+      row.appendChild(Focus.make(h('div', { class: 'btn', text: T('Cancel') }), function () { m.close(); }));
+      box.appendChild(row);
+    });
+  }
+  App.credentialsForm = credentialsForm;
+
   V.welcome = {
     render: function (main) {
+      var servers = App.serversList();
+      var gc = Store.globalCreds();
+      var def = (typeof Servers !== 'undefined' && Servers.DEFAULT_LOGIN) || { username: '' };
+      var user = gc.username || def.username;
       var box = h('div', { class: 'welcome' }, [h('div', { class: 'mark' }), h('h1', { text: 'BGPlayer' }),
-        h('p', { text: T('Live TV, movies and series from your IPTV account – plus the Mdluex Industries channel.') })]);
+        h('p', { text: T('Choose a server to connect. Live TV, movies and series from your IPTV account.') })]);
+      var list = h('div', { class: 'srv-list', 'data-zone': 'servers' });
+      servers.forEach(function (srv, i) {
+        var meta = Store.serverMeta(srv.id);
+        var sub = meta && meta.status === 'ok' ? T('{0} channels · {1} movies · {2} series', meta.totalChannels || 0, meta.totalVOD || 0, meta.totalSeries || 0) : '';
+        var chip = h('div', { class: 'srv-chip', data: { key: 'srv:' + srv.id } }, [
+          h('span', { class: 'srv-av', text: String(srv.name || '?').charAt(0) }),
+          h('span', { class: 'srv-nm', text: srv.name, dir: 'auto' }),
+          sub ? h('small', { class: 'srv-sub', text: sub }) : null
+        ]);
+        Focus.make(chip, function () { App.connectServer(srv); });
+        if (i === 0) chip.setAttribute('data-autofocus', '1');
+        list.appendChild(chip);
+      });
+      box.appendChild(list);
+      box.appendChild(h('div', { class: 'note srv-note', text: T('Press OK on a server to connect. The login is saved on this TV.') }));
       var r = h('div', { class: 'btn-row', style: { justifyContent: 'center' } });
-      r.appendChild(Focus.make(h('div', { class: 'btn primary', text: T('Add IPTV playlist'), 'data-autofocus': '1' }), function () { playlistForm(); }));
-      r.appendChild(Focus.make(h('div', { class: 'btn', text: T('Watch Mdluex Channel') }), function () { App.go('channel', {}, { reset: true }); }));
+      r.appendChild(Focus.make(h('div', { class: 'btn', text: T('Username and password') + (user ? ' · ' + user : '') }), function () { credentialsForm(); }));
+      r.appendChild(Focus.make(h('div', { class: 'btn', text: T('Other IPTV / M3U list') }), function () { playlistForm(); }));
       // the sample playlist is only for development on a PC (?demo=1), not in the released app
       if (Platform.name === 'browser' && /[?&]demo=1/.test(location.search)) r.appendChild(Focus.make(h('div', { class: 'btn', text: T('Try demo') }), function () {
         var pl = Store.savePlaylist({ name: 'Demo', demo: true, server: 'demo', username: 'demo', password: 'demo' });
         App.usePlaylist(pl); App.go('home', {}, { reset: true });
       }));
       box.appendChild(r);
-      box.appendChild(legalNotice());
+      box.appendChild(legalNotice(true));
       main.appendChild(box);
     }
   };
@@ -448,26 +490,16 @@
         rows.classList.remove('no-hero');
         wrap.classList.add('billboard-layout');
       }
-      // banner: what you were watching, otherwise the channel's featured video, otherwise the newest movie
+      // banner: what you were watching, otherwise the newest movie
       if (cw.length) setHero(heroForCw(cw[0]));
 
       var slots = {};
-      ['cw', 'yt', 'ytu', 'favch', 'recent', 'favmv', 'newmv', 'newsr', 'favsr'].forEach(function (k) { slots[k] = h('div'); rows.appendChild(slots[k]); });
+      ['cw', 'ytu', 'favch', 'recent', 'favmv', 'newmv', 'newsr', 'favsr'].forEach(function (k) { slots[k] = h('div'); rows.appendChild(slots[k]); });
       function put(k, r) { if (r) slots[k].appendChild(r); }
 
       if (cw.length) put('cw', row('Continue Watching', continueCards(null, follow)));
 
       var tasks = [];
-      tasks.push(Promise.all([Channel.load(), Channel.featured()]).then(function (r) {
-        var d = r[0], v = r[1];
-        put('yt', row(d.name || 'Mdluex Industries', d.videos.map(function (x) { return ytCard(x, follow); }), 'YouTube'));
-        if (!cw.length && v) {
-          var o = heroForYt(v);
-          o.kicker = 'Featured on Mdluex Industries';
-          if (!api) o.buttons[1] = { label: 'Add IPTV playlist', icon: 'plus', onSelect: function () { playlistForm(); } };
-          setHero(o);
-        }
-      }));
 
       // the viewer's own YouTube channels, each as a row (in the order they were added)
       Channel.userChannels().forEach(function (c) {
@@ -1223,7 +1255,7 @@
       var api = App.api;
       var wrap = h('div', { class: 'scroll-y' });
       var box = h('div', { class: 'search-box', 'data-zone': 'search' });
-      var input = h('input', { class: 'input', type: 'text', placeholder: T('Search channels, movies, series and Mdluex videos…'), value: params.q || '', 'data-autofocus': '1', dir: 'auto' });
+      var input = h('input', { class: 'input', type: 'text', placeholder: T('Search channels, movies, series and YouTube videos…'), value: params.q || '', 'data-autofocus': '1', dir: 'auto' });
       Focus.make(input);
       box.appendChild(input);
       var results = h('div', { class: 'rows no-hero', style: { paddingTop: '10px' } });
@@ -1287,7 +1319,7 @@
     }
   };
 
-  /* ================= Mdluex Channel (YouTube) ================= */
+  /* ================= YouTube ================= */
   function playYt(v) { askResume('yt:' + v.id).then(function (s) { if (s != null) PlayerUI.playYouTube(v, s); }); }
   function shortCard(v, follow) {
     return card({ kind: 'short', key: 'yt:' + v.id, title: v.title, img: Channel.shortThumb(v.id), progress: progressOf('yt:' + v.id),
@@ -1311,15 +1343,15 @@
   }
 
 
-  /* ================= YouTube channels (Mdluex Industries + the viewer's own) ================= */
+  /* ================= YouTube channels (the viewer's own) ================= */
   function channelTile(c, onSelect) {
-    var av = h('div', { class: 'av' + (c.fixed && !c.avatar ? ' mdx' : '') });
+    var av = h('div', { class: 'av' });
     if (c.avatar) av.style.backgroundImage = 'url("' + c.avatar + '")';
     // the real, current profile picture from YouTube (replaces the saved one when it changed)
     if (c.id && !c.add) Channel.avatar(c.id).then(function (url) {
       if (!url || url === c.avatar) return;
       var img = new Image();
-      img.onload = function () { av.classList.remove('mdx'); av.style.backgroundImage = 'url("' + url + '")'; };
+      img.onload = function () { av.style.backgroundImage = 'url("' + url + '")'; };
       img.src = url;
     });
     var el = h('div', { class: 'yt-ch' + (c.add ? ' add' : ''), data: { key: 'ych:' + (c.id || 'add') } }, [
@@ -1332,7 +1364,6 @@
   function channelOptions() {
     var el = Focus.current, c = el && el._ch;
     if (!c || c.add) return;
-    if (c.fixed) { App.toast('Mdluex Industries is always on'); return; }
     App.menu(c.name, [{ label: 'Open channel', a: 'open' }, { label: 'Remove channel', a: 'del' }]).then(function (it) {
       if (!it) return;
       if (it.a === 'open') openChannel(c);
@@ -1350,7 +1381,6 @@
       var wrap = h('div', { class: 'scroll-y pad-top' });
       var g = h('div', { class: 'grid yt-grid', 'data-zone': 'grid' });
       Channel.allChannels().forEach(function (c) {
-        if (c.fixed) c = Object.assign({}, c, { info: T('Always on') });
         g.appendChild(channelTile(c, function () { openChannel(c); }));
       });
       g.appendChild(channelTile({ add: true, name: T('Add channel') }, function () { App.remember('ych:add'); App.go('ytAdd'); }));
@@ -1414,7 +1444,7 @@
   };
 
   V.channel = {
-    title: '', nav: function (p) { return p && p.id && p.id !== Channel.CHANNEL_ID ? 'ytchannels' : 'channel'; },
+    title: '', nav: 'ytchannels',
     leave: function () { ytCtx = null; },
     render: function (main, params) {
       var wrap = h('div', { class: 'scroll-y' });
@@ -1457,7 +1487,7 @@
               .forEach(function (r) { if (r) content.appendChild(r); });
           } else if (tab === 'videos') content.appendChild(gridBlock('Videos', t.videos.map(function (x) { return ytCard(x, follow); })));
           else if (tab === 'shorts') content.appendChild(gridBlock('Shorts', t.shorts.map(function (x) { return shortCard(x, follow); }), 'shorts-grid'));
-          else content.appendChild(gridBlock('Playlists', t.playlists.map(function (p) { p.fromUser = !chan.isMdluex; return playlistCard(p, follow); })));
+          else content.appendChild(gridBlock('Playlists', t.playlists.map(function (p) { p.fromUser = true; return playlistCard(p, follow); })));
           if (!content.querySelector('.focusable')) content.appendChild(empty('Nothing here yet.'));
         }
         TABS.forEach(function (tb) {
@@ -1474,7 +1504,7 @@
 
   /* one playlist of the channel */
   V.ytPlaylist = {
-    title: '', nav: function (p) { return p && p.fromUser ? 'ytchannels' : 'channel'; },
+    title: '', nav: 'ytchannels',
     render: function (main, params) {
       var p = params.pl, wrap = h('div', { class: 'scroll-y billboard-layout' });
       main.appendChild(wrap);
@@ -1496,17 +1526,17 @@
 
   /* ================= Settings ================= */
   /* ---------- Find my BGPlayer Server: search the home network, or type the server's 6-letter code ----------
-     The server answers GET /mdluex.json. The search asks every address of this TV's network (on the usual port
-     8080) plus the easy name mdluex-iptv.local; the code is read from the public ntfy.sh relay, where the server
+     The server answers GET /bgplayer.json. The search asks every address of this TV's network (on the usual port
+     8080) plus the easy name bgplayer.local; the code is read from the public ntfy.sh relay, where the server
      posts its home-network address under that code. */
   /* an address on the home network (a PC at home), not an online provider */
   function isHomeAddress(s) { return /\/\/(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|[^\/:]+\.local)/i.test(Api.normalizeServer(s || '') ); }
   function probe(base, ms) {
     var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var t = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 1500);
-    return fetch(base.replace(/\/+$/, '') + '/mdluex.json', { signal: ctl ? ctl.signal : undefined, cache: 'no-store' })
+    return fetch(base.replace(/\/+$/, '') + '/bgplayer.json', { signal: ctl ? ctl.signal : undefined, cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { clearTimeout(t); return j && j.app === 'mdluex-iptv-server' ? { url: base.replace(/\/+$/, ''), info: j } : null; },
+      .then(function (j) { clearTimeout(t); return j && j.app === 'bgplayer-server' ? { url: base.replace(/\/+$/, ''), info: j } : null; },
         function () { clearTimeout(t); return null; });
   }
   function scanNetwork(onFound, onDone) {
@@ -1514,7 +1544,7 @@
     function hit(r) { var k = r && (r.info.id || r.url); if (r && !found[k]) { found[k] = 1; onFound(r); } }
     Platform.localIp(function (ip) {
       var nets = ip ? [ip.split('.').slice(0, 3).join('.')] : ['192.168.1', '192.168.0', '10.0.0'];
-      var queue = ['http://mdluex-iptv.local:8080'];
+      var queue = ['http://bgplayer.local:8080'];
       nets.forEach(function (n) { for (var i = 1; i < 255; i++) if (n + '.' + i !== ip) queue.push('http://' + n + '.' + i + ':8080'); });
       if (ip) queue.push('http://' + ip + ':8080');   // a server on this same device (phones)
       var running = 0, total = queue.length, doneN = 0;
@@ -1533,7 +1563,7 @@
       .then(function (r) { return r.text(); })
       .then(function (txt) {
         var urls = null;
-        txt.split('\n').forEach(function (l) { try { var e = JSON.parse(l); if (e.event === 'message') { var m = JSON.parse(e.message); if (m.app === 'mdluex-iptv-server') urls = m.urls; } } catch (x) {} });
+        txt.split('\n').forEach(function (l) { try { var e = JSON.parse(l); if (e.event === 'message') { var m = JSON.parse(e.message); if (m.app === 'bgplayer-server') urls = m.urls; } } catch (x) {} });
         if (!urls || !urls.length) throw new Error(T('No server with this code. Check the code, and that the server is running and online.'));
         return Promise.all(urls.map(function (u) { return probe(u, 4000); })).then(function (rs) {
           var ok = rs.filter(Boolean)[0];
@@ -1582,13 +1612,8 @@
   function playlistForm(existing) {
     var pl = Object.assign({ name: '', server: '', username: '', password: '' }, existing || {});
     App.modal(function (outer, m) {
-      var box = outer, qrSide = null;
-      if (!existing && !Platform.phone && window.PhoneLink && window.crypto && window.crypto.getRandomValues) {
-        /* new playlist: the QR code on the right lets the user type it on their phone instead */
-        outer.style.width = '1560px'; outer.style.maxWidth = '1560px';
-        box = h('div', { class: 'pl-form' }); qrSide = h('div', { class: 'pl-qr' });
-        outer.appendChild(h('div', { class: 'pl-cols' }, [box, qrSide]));
-      } else outer.style.width = '1100px';
+      var box = outer;
+      outer.style.width = '1100px';
       box.appendChild(h('h2', { text: T(existing ? 'Edit playlist' : 'Add IPTV playlist') }));
       /* two kinds of server, kept apart: an online IPTV provider, or a BGPlayer Server at home (found by itself) */
       var mode = pl.type === 'stalker' ? 'stalker' : isHomeAddress(pl.server) ? 'home' : 'cloud';
@@ -1692,25 +1717,6 @@
       setMode(mode);
       box.appendChild(rowEl);
       box.appendChild(legalNotice(true));
-      if (qrSide) {
-        var qrStatus = h('div', { class: 'qr-status', text: T('Waiting for your phone…') });
-        var link = PhoneLink.start(function (d) {
-          fields.name.value = d.name; fields.server.value = d.server; fields.username.value = d.username; fields.password.value = d.password;
-          qrStatus.className = 'qr-status ok'; qrStatus.textContent = T('✓ Received from your phone');
-          Focus.set(saveBtn);
-          var dd = read();
-          if (dd.server && dd.username) test(dd).then(function (ok) {   // it works: save it straight away
-            if (ok && outer.isConnected) { var saved = Store.savePlaylist(dd); m.close(); App.usePlaylist(saved); App.go('home', {}, { reset: true }); }
-          });
-        }, function () { return outer.isConnected; }, function () {
-          qrStatus.className = 'qr-status bad'; qrStatus.textContent = T('This code has expired. Close this window and open it again for a new one.');
-        });
-        qrSide.appendChild(h('h3', { text: T('Easier: use your phone') }));
-        qrSide.appendChild(h('p', { text: T('Scan this code with your phone camera, type the login there and press Send. It appears here by itself.') }));
-        qrSide.appendChild(h('div', { class: 'qr-box' }, [link.canvas(420)]));
-        qrSide.appendChild(qrStatus);
-        qrSide.appendChild(h('div', { class: 'qr-safe', text: T('🔒 Sent encrypted. Only this TV can read it.') }));
-      }
     });
   }
   App.playlistForm = playlistForm;
@@ -1780,6 +1786,9 @@
         }, active && active.id === pl.id ? 'on' : '', 'pl:' + pl.id));
       });
       s.appendChild(setRow('+ Add playlist', '', function () { playlistForm(); }));
+      var gcNow = Store.globalCreds();
+      var defNow = (typeof Servers !== 'undefined' && Servers.DEFAULT_LOGIN) || { username: '' };
+      s.appendChild(setRow('Username and password', gcNow.username || defNow.username || 'Change', function () { credentialsForm(); }));
 
       s.appendChild(h('h2', { text: T('Servers & sync') }));
       s.appendChild(setRow(T('Sync catalogs now'), T('Background, one server at a time'), function () {
@@ -1867,23 +1876,6 @@
           redraw();
         });
       }));
-      // a "Mdluex Quran" icon next to the app's own, that opens straight into the Quran
-      var qs = Platform.quranShortcut;
-      if (qs.supported) {
-        var qOn = qs.get();
-        s.appendChild(setRow(Platform.name === 'pc' ? 'Mdluex Quran shortcut (desktop and Start)' : 'Mdluex Quran icon in the apps list', qOn ? 'On' : 'Off', function () {
-          qs.set(!qOn, function (ok) {
-            if (!ok) App.toast('This TV did not allow the Quran icon');
-            else App.toast(!qOn ? 'The Mdluex Quran icon opens the Quran directly' : 'The Mdluex Quran icon is removed');
-            redraw();
-          });
-        }, qOn ? 'on' : ''));
-      } else if (Platform.name === 'tizen') {
-        // Samsung lets an app have one icon only: the Quran icon is a small app of its own, added by the installer
-        s.appendChild(setRow('Mdluex Quran icon in the apps list', 'Added by the installer', function () {
-          App.toast('On Samsung TVs the Quran icon is a small separate app, added by the Windows installer. To remove it, delete "Mdluex Quran" from the TV\'s apps list.');
-        }));
-      }
       s.appendChild(setRow('Clear watch history', '', function () {
         App.confirm('Clear watch history?', 'Continue Watching and resume points will be removed for this playlist.', 'Clear').then(function (ok) { if (ok) { Store.clearProgress(); App.toast('History cleared'); } });
       }));
@@ -1908,12 +1900,8 @@
           redraw();
         });
       }, '', 'set:textsize'));
-      s.appendChild(h('h2', { text: T('Support BGPlayer') }));
-      s.appendChild(setRow('Donate', 'Patreon · InstaPay', donate, 'on'));
-      s.appendChild(setRow('Subscribe to Mdluex Industries on YouTube', '', function () { subscribe({ id: Channel.CHANNEL_ID, name: 'Mdluex Industries' }, null); }));
-      s.appendChild(setRow('About', T('BGPlayer {0} · by Mdluex Industries', Platform.version), function () {}));
-      s.appendChild(setRow('Website', 'www.mdluex.com', function () {}));
-      s.appendChild(setRow('Support & commercial use', 'hello@mdluex.com', function () {}));
+      s.appendChild(h('h2', { text: T('About') }));
+      s.appendChild(setRow('BGPlayer', Platform.version, function () {}));
       s.appendChild(setRow('Legal notice', T('Only a player – no content included'), legalWindow));
       // problems the app ran into on this TV (kept by App): shown so a user can send them for support
       var errs = []; try { errs = JSON.parse(localStorage.getItem('mdx-errors') || '[]'); } catch (e) {}
