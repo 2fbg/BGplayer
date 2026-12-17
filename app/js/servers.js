@@ -7,13 +7,13 @@
 var Servers = (function () {
   /* Official list (same order and addresses as the MK21 / FBGs-Streaming servers.json). */
   var DEFAULT_SERVERS = [
-    { id: 'server_1', name: 'VLOG', baseUrl: 'http://tocombox21.cyou', lotusCode: '21001', webCode: '303496' },
-    { id: 'server_2', name: 'TANNIX', baseUrl: 'http://lvbxsmart.xyz', lotusCode: '21002', webCode: '318246' },
+    { id: 'server_1', name: 'VLOG', baseUrl: 'http://newsmarters.beer', lotusCode: '21001', webCode: '303496' },
+    { id: 'server_2', name: 'TANNIX', baseUrl: 'http://lvbxsmart.xyz', lotusCode: '21003', webCode: '318246' },
     { id: 'server_3', name: 'LUB TV', baseUrl: 'http://fimdasuador.store', lotusCode: '21005', webCode: '827164' },
-    { id: 'server_4', name: 'MK21 PRÓ', baseUrl: 'http://app.tigerouro.shop', lotusCode: '21003', webCode: '739285' },
-    { id: 'server_5', name: 'CB6000', baseUrl: 'http://cdn.caterlune.top', lotusCode: '21004', webCode: '938124' },
-    { id: 'server_6', name: 'CINELON', baseUrl: 'http://parcerialife.lat', lotusCode: '', webCode: '49375' },
-    { id: 'server_7', name: 'MULTT TV', baseUrl: 'http://dali-as.skin', lotusCode: '', webCode: '428143' }
+    { id: 'server_4', name: 'MK21 PRÓ', baseUrl: 'http://app.tigerouro.shop', lotusCode: '21002', webCode: '739285' },
+    { id: 'server_5', name: 'CB6000', baseUrl: 'http://dali-as.skin', lotusCode: '21004', webCode: '938124' },
+    { id: 'server_6', name: 'CINELON', baseUrl: 'http://parcerialife.lat', lotusCode: '21006', webCode: '49375' },
+    { id: 'server_7', name: 'MULTT TV', baseUrl: 'http://robustt.lol', lotusCode: '21007', webCode: '428143' }
   ];
   /* Shared login of the server list (the viewer can change it in the app; stored on the device). */
   var DEFAULT_LOGIN = { username: '601334065', password: '820866576' };
@@ -109,12 +109,12 @@ var Servers = (function () {
     var servers = (list || DEFAULT_SERVERS).map(normalizeServer);
     var codes = {
       '21001': 'server_1', '303496': 'server_1',
-      '21002': 'server_2', '318246': 'server_2',
+      '21003': 'server_2', '318246': 'server_2',
       '21005': 'server_3', '827164': 'server_3',
-      '21003': 'server_4', '739285': 'server_4',
+      '21002': 'server_4', '739285': 'server_4',
       '21004': 'server_5', '938124': 'server_5',
-      '49375': 'server_6',
-      '428143': 'server_7'
+      '21006': 'server_6', '49375': 'server_6',
+      '21007': 'server_7', '428143': 'server_7'
     };
     var byCode = function (id) { return servers.filter(function (s) { return s.id === id; })[0] || null; };
     if (codes[cleaned]) return byCode(codes[cleaned]);
