@@ -9,27 +9,27 @@
   },
   "packages": [
     {
-      "id": "com.mdluex.iptv",
-      "title": "Mdluex IPTV",
+      "id": "com.bgplayer.app",
+      "title": "BGPlayer",
       "iconUri": "https://2fbg.github.io/BGPlayer/lg/icon.png",
-      "manifestUrl": "https://github.com/2fbg/BGPlayer/releases/download/v1.6.11/com.mdluex.iptv.manifest.json",
+      "manifestUrl": "https://2fbg.github.io/BGPlayer/lg/com.bgplayer.app.manifest.json",
       "manifest": {
-        "id": "com.mdluex.iptv",
+        "id": "com.bgplayer.app",
         "version": "1.6.11",
         "type": "web",
-        "title": "Mdluex IPTV",
+        "title": "BGPlayer",
         "appDescription": "IPTV player for Xtream Codes servers",
         "iconUri": "https://2fbg.github.io/BGPlayer/lg/icon.png",
         "sourceUrl": "https://github.com/2fbg/BGPlayer",
         "rootRequired": false,
-        "ipkUrl": "https://github.com/2fbg/BGPlayer/releases/download/v1.6.11/MdluexIPTV-v1.6.11-lg-webos.ipk",
+        "ipkUrl": "https://2fbg.github.io/BGPlayer/lg/BGPlayer-v1.6.11-lg-webos.ipk",
         "ipkHash": {
-          "sha256": "b64172d8e997cd9fc134c2cf0a01e02456adbf0d3d01c8088e90adae29025eb7"
+          "sha256": "5724457e7f0e314ada3fc5543f8f9c2cb07ca2c41bd50d66fbe4957ef9cf6758"
         },
-        "ipkSize": 733274
+        "ipkSize": 733222
       },
       "pool": "non-free",
-      "shortDescription": "Netflix-style IPTV player for your own Xtream Codes subscription, plus the Mdluex Industries YouTube channel. Contains no channels. Personal use only.",
+      "shortDescription": "Netflix-style IPTV player for your own Xtream Codes subscription. Contains no channels. Personal use only.",
       "requirements": {
         "webosRelease": ">=6.0"
       }

@@ -1,5 +1,5 @@
-# Copies landing/ to mdluex/iptv-site, which GitHub Pages serves at https://iptv.mdluex.com
-# Edit the website in landing/ here; never in iptv-site (its files are overwritten).
+# Copies landing/ into docs/, which GitHub Pages serves at https://2fbg.github.io/BGPlayer
+# docs/lg (Homebrew Channel listing and .ipk) and docs/apk are kept as they are.
 name: Website
 
 on:
@@ -10,25 +10,24 @@ on:
 
 concurrency: website
 
+permissions:
+  contents: write
+
 jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Copy landing/ to iptv-site
-        env:
-          KEY: ${{ secrets.SITE_DEPLOY_KEY }}
+      - name: Copy landing/ to docs/
         run: |
-          mkdir -p ~/.ssh
-          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
-          git clone --depth 1 git@github.com:mdluex/iptv-site.git site
-          rsync -a --delete --exclude .git --exclude CNAME --exclude .nojekyll --exclude README.md landing/ site/
-          cd site
-          git add -A
-          if git diff --cached --quiet; then echo "Website unchanged"; exit 0; fi
-          git -c user.name="$(git -C .. log -1 --format=%an)" -c user.email="$(git -C .. log -1 --format=%ae)" \
-            commit -m "Website from mdluex-iptv@${GITHUB_SHA::7}"
+          rsync -a --delete \
+            --exclude '.git' --exclude '.nojekyll' --exclude 'CNAME' --exclude 'README.md' \
+            --exclude 'lg' --exclude 'apk' --exclude 'screens' --exclude 'channel-videos-tab.png' \
+            landing/ docs/
+          if git diff --quiet; then echo "Website unchanged"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A docs
+          git commit -m "Website from BGPlayer@${GITHUB_SHA::7}"
           git push

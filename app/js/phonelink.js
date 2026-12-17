@@ -1,4 +1,4 @@
-/* Mdluex IPTV - add a playlist from your phone by scanning a QR code.
+/* BGPlayer - add a playlist from your phone by scanning a QR code.
    The TV makes a random channel name and a random 256-bit key and shows them in a QR code that opens
    https://iptv.mdluex.com/add/ on the phone. The phone encrypts the login with ChaCha20 (RFC 8439) and posts it
    through the public ntfy.sh relay; the TV picks it up, decrypts it and fills in the form.

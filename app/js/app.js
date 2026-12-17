@@ -335,7 +335,7 @@ var App = (function () {
   function buildSidebar() {
     var sb = document.getElementById('sidebar');
     sb.innerHTML = '';
-    sb.appendChild(h('div', { class: 'logo' }, [h('div', { class: 'mark' }), h('div', { class: 'word', text: 'Mdluex IPTV' })]));
+    sb.appendChild(h('div', { class: 'logo' }, [h('div', { class: 'mark' }), h('div', { class: 'word', text: 'BGPlayer' })]));
     NAV.forEach(function (n) {
       if (n.spacer) { sb.appendChild(h('div', { class: 'nav-spacer' })); sb.appendChild(profileItem()); return; }
       var el = h('div', { class: 'nav-item', data: { nav: n.nav || n.id } });
@@ -468,7 +468,7 @@ var App = (function () {
     // opened from the "Mdluex Quran" icon: Back from the Quran closes the app (it doesn't go to the home screen)
     if (quranOnly && stack.length && stack[0].name === 'quran') { if (!Platform.exit()) go('home', {}, { reset: true }); return; }
     if (stack.length && stack[0].name !== 'home' && Store.active()) { go('home', {}, { reset: true }); return; }
-    confirm(T('Exit Mdluex IPTV?'), null, T('Exit'), T('Stay')).then(function (ok) {
+    confirm(T('Exit BGPlayer?'), null, T('Exit'), T('Stay')).then(function (ok) {
       if (!ok) return;
       if (!Platform.exit()) toast(T('Exit works on the TV'));
     });

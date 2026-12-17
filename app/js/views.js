@@ -1,4 +1,4 @@
-/* All screens of Mdluex IPTV. */
+/* All screens of BGPlayer. */
 (function () {
   var V = App.views;
 
@@ -343,7 +343,7 @@
   }
   var DONATE = [{ url: 'https://patreon.com/mdluex', label: 'Patreon' }, { url: 'https://ipn.eg/S/mdluex/instapay/0lbsYt', label: 'InstaPay', sub: 'mdluex@instapay' }];
   function donate() {
-    qrWindow(T('Support Mdluex IPTV'), T('Mdluex IPTV is free. If you enjoy it, you can support it: scan a code with your phone camera.'), DONATE, []);
+    qrWindow(T('Support BGPlayer'), T('BGPlayer is free. If you enjoy it, you can support it: scan a code with your phone camera.'), DONATE, []);
   }
   App.donate = donate;
   function heroForMovie(m) {
@@ -390,14 +390,14 @@
   function rating(r) { r = parseFloat(r); return r ? h('span', { class: 'match', text: '★ ' + r.toFixed(1) }) : null; }
 
   /* ================= Legal notice (welcome screen, Add playlist, Settings) ================= */
-  var LEGAL_SHORT = 'Mdluex IPTV is only a player. It includes no channels, movies or series, and does not provide hacked, pirated or any illegal content. You are responsible for what you watch and for having the right to it; any misuse is not the responsibility of the app or its author.';
+  var LEGAL_SHORT = 'BGPlayer is only a player. It includes no channels, movies or series, and does not provide hacked, pirated or any illegal content. You are responsible for what you watch and for having the right to it; any misuse is not the responsibility of the app or its author.';
   var LEGAL_FULL = [
-    'Mdluex IPTV is only a media player. It does not provide, host, sell or include any channels, movies, series, playlists or other content, and it is not connected to any IPTV provider.',
+    'BGPlayer is only a media player. It does not provide, host, sell or include any channels, movies, series, playlists or other content, and it is not connected to any IPTV provider.',
     'It does not provide hacked, pirated, cracked or otherwise illegal content, and it must not be used to watch such content.',
     'You alone are responsible for the content you open in the app and for having the right or licence to watch it. Use it only with content and subscriptions you are legally allowed to use.',
-    'The author (Mahmoud Salah / Mdluex Industries) is not responsible for any misuse of Mdluex IPTV or Mdluex IPTV Server.'
+    'The author (Mahmoud Salah / Mdluex Industries) is not responsible for any misuse of BGPlayer or BGPlayer Server.'
   ];
-  var LEGAL_TINY = 'Mdluex IPTV is only a player with no content of its own. Use it only with content you have the right to watch.';
+  var LEGAL_TINY = 'BGPlayer is only a player with no content of its own. Use it only with content you have the right to watch.';
   function legalNotice(small) {
     return h('div', { class: 'legal-note' + (small ? ' small' : ''), dir: 'auto' }, [h('b', { text: '⚠ ' + T('Important') }), ' ' + T(small ? LEGAL_TINY : LEGAL_SHORT)]);
   }
@@ -413,7 +413,7 @@
   /* ================= Welcome ================= */
   V.welcome = {
     render: function (main) {
-      var box = h('div', { class: 'welcome' }, [h('div', { class: 'mark' }), h('h1', { text: 'Mdluex IPTV' }),
+      var box = h('div', { class: 'welcome' }, [h('div', { class: 'mark' }), h('h1', { text: 'BGPlayer' }),
         h('p', { text: T('Live TV, movies and series from your IPTV account – plus the Mdluex Industries channel.') })]);
       var r = h('div', { class: 'btn-row', style: { justifyContent: 'center' } });
       r.appendChild(Focus.make(h('div', { class: 'btn primary', text: T('Add IPTV playlist'), 'data-autofocus': '1' }), function () { playlistForm(); }));
@@ -1495,7 +1495,7 @@
   };
 
   /* ================= Settings ================= */
-  /* ---------- Find my Mdluex IPTV Server: search the home network, or type the server's 6-letter code ----------
+  /* ---------- Find my BGPlayer Server: search the home network, or type the server's 6-letter code ----------
      The server answers GET /mdluex.json. The search asks every address of this TV's network (on the usual port
      8080) plus the easy name mdluex-iptv.local; the code is read from the public ntfy.sh relay, where the server
      posts its home-network address under that code. */
@@ -1553,7 +1553,7 @@
       function pick(url) { m.close(); onPick(url); }
       scanNetwork(function (r) {
         if (m.closed) return;
-        var row = Focus.make(h('div', { class: 'set-row' }, [h('span', { text: (r.info.name || 'Mdluex IPTV Server') + ' · ' + T('version {0}', r.info.version) }), h('span', { class: 'v on', text: r.url, dir: 'ltr' })]), function () { pick(r.url); });
+        var row = Focus.make(h('div', { class: 'set-row' }, [h('span', { text: (r.info.name || 'BGPlayer Server') + ' · ' + T('version {0}', r.info.version) }), h('span', { class: 'v on', text: r.url, dir: 'ltr' })]), function () { pick(r.url); });
         list.appendChild(row);
         if (list.children.length === 1) Focus.set(row);
         status.textContent = T('Found. Choose your server:');
@@ -1590,7 +1590,7 @@
         outer.appendChild(h('div', { class: 'pl-cols' }, [box, qrSide]));
       } else outer.style.width = '1100px';
       box.appendChild(h('h2', { text: T(existing ? 'Edit playlist' : 'Add IPTV playlist') }));
-      /* two kinds of server, kept apart: an online IPTV provider, or a Mdluex IPTV Server at home (found by itself) */
+      /* two kinds of server, kept apart: an online IPTV provider, or a BGPlayer Server at home (found by itself) */
       var mode = pl.type === 'stalker' ? 'stalker' : isHomeAddress(pl.server) ? 'home' : 'cloud';
       var stalkerOk = typeof Stalker !== 'undefined' && Stalker.supported();
       var modeBar = h('div', { class: 'seasons pl-mode', 'data-zone': 'plmode' });
@@ -1601,10 +1601,10 @@
         mode = m2;
         Array.prototype.forEach.call(modeBar.children, function (c) { c.classList.toggle('active', c.dataset.mode === mode); });
         var st = mode === 'stalker';
-        intro.textContent = T(mode === 'home' ? 'Your own Mdluex IPTV Server on this network: press Find my server, then type one of its accounts.'
+        intro.textContent = T(mode === 'home' ? 'Your own BGPlayer Server on this network: press Find my server, then type one of its accounts.'
           : !st ? 'Enter the Xtream login your IPTV provider gave you. Press OK on a box to type.'
           : stalkerOk ? 'Enter the portal address and the MAC address your provider registered for you.'
-          : 'On this TV, Stalker portals work through Mdluex IPTV Server: add the portal (address and MAC) in the server\'s admin page, then add your server here under "My home server".');
+          : 'On this TV, Stalker portals work through BGPlayer Server: add the portal (address and MAC) in the server\'s admin page, then add your server here under "My home server".');
         if (findBtn) findBtn.style.display = mode === 'home' ? '' : 'none';
         if (fields.server) fields.server.placeholder = mode === 'home' ? 'http://192.168.1.20:8080' : st ? 'http://example.com:8080/c/' : 'http://example.com:8080';
         if (labels.server) labels.server.textContent = T(st ? 'Portal address' : 'Server address');
@@ -1634,7 +1634,7 @@
           labels[f[0]] = h('label', { text: T(f[1]) });
           box.appendChild(rows[f[0]] = h('div', { class: 'field' }, [labels[f[0]], h('div', { class: 'pw-row' }, [inp, eye])]));
         } else if (f[0] === 'server') {
-          // a Mdluex IPTV Server at home can be found instead of typed
+          // a BGPlayer Server at home can be found instead of typed
           var find = findBtn = h('div', { class: 'btn small pw-toggle', text: T('Find my server') });
           Focus.make(find, function () { findServer(function (url) { inp.value = url; Focus.set(fields.username); }); });
           labels[f[0]] = h('label', { text: T(f[1]) });
@@ -1908,10 +1908,10 @@
           redraw();
         });
       }, '', 'set:textsize'));
-      s.appendChild(h('h2', { text: T('Support Mdluex IPTV') }));
+      s.appendChild(h('h2', { text: T('Support BGPlayer') }));
       s.appendChild(setRow('Donate', 'Patreon · InstaPay', donate, 'on'));
       s.appendChild(setRow('Subscribe to Mdluex Industries on YouTube', '', function () { subscribe({ id: Channel.CHANNEL_ID, name: 'Mdluex Industries' }, null); }));
-      s.appendChild(setRow('About', T('Mdluex IPTV {0} · by Mdluex Industries', Platform.version), function () {}));
+      s.appendChild(setRow('About', T('BGPlayer {0} · by Mdluex Industries', Platform.version), function () {}));
       s.appendChild(setRow('Website', 'www.mdluex.com', function () {}));
       s.appendChild(setRow('Support & commercial use', 'hello@mdluex.com', function () {}));
       s.appendChild(setRow('Legal notice', T('Only a player – no content included'), legalWindow));

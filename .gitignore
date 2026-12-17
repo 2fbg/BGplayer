@@ -42,4 +42,6 @@ platforms/android/keystore.properties
 *.keystore
 *.apk
 *.ipk
+# the Homebrew listing .ipk is published on GitHub Pages
+!docs/lg/*.ipk
 tv-captures/

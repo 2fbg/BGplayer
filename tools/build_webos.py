@@ -14,7 +14,7 @@ Steps (same as tools/build_webos.ps1, without PowerShell or ffmpeg):
 import json, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-APP_ID = "com.mdluex.iptv"
+APP_ID = "com.bgplayer.app"
 SEMVER = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
 
 
@@ -95,7 +95,7 @@ def main(argv):
 
     # release-style copy (the name the installers and the Homebrew manifest use) + listings
     ipk = os.path.join(out_dir, "%s_%s_all.ipk" % (APP_ID, version))
-    release = os.path.join(out_dir, "MdluexIPTV-v%s-lg-webos.ipk" % version)
+    release = os.path.join(out_dir, "BGPlayer-v%s-lg-webos.ipk" % version)
     shutil.copyfile(ipk, release)
     subprocess.check_call([sys.executable, os.path.join(ROOT, "tools", "make_store_listings.py")])
     print("IPK:", ipk)

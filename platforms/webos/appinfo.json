@@ -1,10 +1,10 @@
 {
-  "id": "com.mdluex.iptv",
+  "id": "com.bgplayer.app",
   "version": "1.6.11",
-  "vendor": "Mdluex Industries",
+  "vendor": "BGPlayer",
   "type": "web",
   "main": "index.html",
-  "title": "Mdluex IPTV",
+  "title": "BGPlayer",
   "icon": "webos-icon.png",
   "largeIcon": "webos-largeIcon.png",
   "bgImage": "webos-bg.png",

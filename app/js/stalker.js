@@ -1,7 +1,7 @@
 /* Stalker (MAG) portals: the same interface as an Xtream provider (see api.js), so every screen works unchanged.
    A portal knows the device by its MAC address, sent in a cookie. Browsers (and so Samsung / LG apps) are not allowed
    to send that cookie, so this works on Android, where the app's own network code does the requests. Samsung and LG
-   use a portal through Mdluex IPTV Server, which logs in for them and serves it as an ordinary Xtream account.
+   use a portal through BGPlayer Server, which logs in for them and serves it as an ordinary Xtream account.
    Play addresses are made at play time (create_link): items carry the portal's command in their id, and the player
    asks resolve('stalker:…') for the real address just before playing. */
 var Stalker = (function () {
@@ -170,7 +170,7 @@ var Stalker = (function () {
   }
   Portal.prototype.account = function () {
     var self = this;
-    if (!supported()) return Promise.reject(new Api.ApiError(T('On this TV, Stalker portals work through Mdluex IPTV Server.'), 'unsupported'));
+    if (!supported()) return Promise.reject(new Api.ApiError(T('On this TV, Stalker portals work through BGPlayer Server.'), 'unsupported'));
     if (!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(self.mac)) return Promise.reject(new Api.ApiError(T('The MAC address should look like 00:1A:79:12:34:56.'), 'auth'));
     self._login = null;
     return self.login().then(function () {
