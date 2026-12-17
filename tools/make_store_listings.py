@@ -13,8 +13,8 @@ All URLs point to GitHub Pages, so the Homebrew Channel can install without a re
 import hashlib, json, os, re, shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REPO = "2fbg/BGPlayer"
-PAGES = "https://2fbg.github.io/BGPlayer"
+REPO = "2fbg/BGplayer"
+PAGES = "https://2fbg.github.io/BGplayer"
 APP_ID = "com.bgplayer.app"
 
 

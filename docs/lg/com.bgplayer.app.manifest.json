@@ -4,10 +4,10 @@
   "type": "web",
   "title": "BGPlayer",
   "appDescription": "IPTV player for Xtream Codes servers",
-  "iconUri": "https://2fbg.github.io/BGPlayer/lg/icon.png",
-  "sourceUrl": "https://github.com/2fbg/BGPlayer",
+  "iconUri": "https://2fbg.github.io/BGplayer/lg/icon.png",
+  "sourceUrl": "https://github.com/2fbg/BGplayer",
   "rootRequired": false,
-  "ipkUrl": "https://2fbg.github.io/BGPlayer/lg/BGPlayer-v1.6.11-lg-webos.ipk",
+  "ipkUrl": "https://2fbg.github.io/BGplayer/lg/BGPlayer-v1.6.11-lg-webos.ipk",
   "ipkHash": {
     "sha256": "5724457e7f0e314ada3fc5543f8f9c2cb07ca2c41bd50d66fbe4957ef9cf6758"
   },
