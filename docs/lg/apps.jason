@@ -15,18 +15,18 @@
       "manifestUrl": "https://2fbg.github.io/BGplayer/lg/com.bgplayer.app.manifest.json",
       "manifest": {
         "id": "com.bgplayer.app",
-        "version": "2.0.1",
+        "version": "2.1.0",
         "type": "web",
         "title": "BGPlayer",
         "appDescription": "IPTV player for Xtream Codes servers",
         "iconUri": "https://2fbg.github.io/BGplayer/lg/icon.png",
         "sourceUrl": "https://github.com/2fbg/BGplayer",
         "rootRequired": false,
-        "ipkUrl": "https://2fbg.github.io/BGplayer/lg/BGPlayer-v2.0.1-lg-webos.ipk",
+        "ipkUrl": "https://2fbg.github.io/BGplayer/lg/BGPlayer-v2.1.0-lg-webos.ipk",
         "ipkHash": {
-          "sha256": "7531b5bf197111314f74a8af8a0713a0f119971c2f9314d1bf8c9b9db9ca4495"
+          "sha256": "80ad155f94cc22f246d41d7e7c8a1dd449b372d908f4408ea1cf5a8aba173ca5"
         },
-        "ipkSize": 401596
+        "ipkSize": 413264
       },
       "pool": "non-free",
       "shortDescription": "Netflix-style IPTV player for your own Xtream Codes subscription. Contains no channels. Personal use only.",

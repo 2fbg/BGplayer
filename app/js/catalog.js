@@ -237,6 +237,13 @@ var CatalogLoader = (function () {
     }, function (e) {
       var authErr = e && (e.isAuthError || e.kind === 'auth');
       var limited = e && (e.isRateLimited || (e.kind === 'http' && Number(e.status) === 429));
+      var quotaErr = e && /Quota/i.test(String(e.name || e.message || e));
+      if (quotaErr) {
+        // the TV's storage is full: drop this server's partial index so there is room again
+        try { if (index) index.clearServer(serverId); } catch (x) {}
+        meta.status = 'error'; meta.errorKind = 'storage';
+        throw e;
+      }
       var cancelled = bgHandle && bgHandle.aborted;
       if (authErr || limited || cancelled || (e && e.kind === 'abort')) {
         meta.status = cancelled || (e && e.kind === 'abort') ? 'cancelled' : 'error';

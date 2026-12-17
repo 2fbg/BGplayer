@@ -14,7 +14,13 @@ var Store = (function () {
   }
   function set(k, v) {
     mem[k] = v;
-    try { localStorage.setItem(P + k, JSON.stringify(v)); } catch (e) { console.warn('storage full', e); }
+    var raw;
+    try { raw = JSON.stringify(v); } catch (e) { return; }
+    try { localStorage.setItem(P + k, raw); } catch (e) {
+      // storage full: drop old logs and old error notes, then try once more
+      try { localStorage.removeItem('mdx-log-dump'); localStorage.removeItem('mdx-errors'); } catch (x) {}
+      try { localStorage.setItem(P + k, raw); } catch (x) { console.warn('storage full', x); }
+    }
   }
   function del(k) { mem[k] = undefined; try { localStorage.removeItem(P + k); } catch (e) {} }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }

@@ -408,8 +408,7 @@
   /* Shared login of the official servers (MK21-style: one list, one username and password). */
   function credentialsForm() {
     var gc = Store.globalCreds();
-    var def = (typeof Servers !== 'undefined' && Servers.DEFAULT_LOGIN) || { username: '', password: '' };
-    var u0 = gc.username || def.username, p0 = gc.password || def.password;
+    var u0 = gc.username || '', p0 = gc.password || '';
     App.modal(function (box, m) {
       box.style.width = '1000px'; box.style.maxWidth = '1000px';
       box.appendChild(h('h2', { text: T('Username and password') }));
@@ -440,7 +439,6 @@
     render: function (main) {
       var servers = App.serversList();
       var gc = Store.globalCreds();
-      var def = (typeof Servers !== 'undefined' && Servers.DEFAULT_LOGIN) || { username: '', password: '' };
       var remember = gc.remember !== false;
       var selIdx = Math.max(0, Math.min(Math.max(0, servers.length - 1), gc.activeServerIndex || 0));
       var selected = servers[selIdx] || null;
@@ -459,8 +457,8 @@
           Focus.set(combo);
         });
       });
-      var uIn = h('input', { class: 'input', type: 'text', value: gc.username || def.username, placeholder: T('Username'), dir: 'ltr' });
-      var pIn = h('input', { class: 'input', type: 'password', value: remember ? (gc.password || def.password) : '', placeholder: T('Password'), dir: 'ltr' });
+      var uIn = h('input', { class: 'input', type: 'text', value: gc.username || '', placeholder: T('Username'), dir: 'ltr' });
+      var pIn = h('input', { class: 'input', type: 'password', value: remember ? (gc.password || '') : '', placeholder: T('Password'), dir: 'ltr' });
       Focus.make(uIn); Focus.make(pIn);
       var check = h('div', { class: 'login-check', data: { key: 'login:remember' } }, [h('span', { class: 'box' + (remember ? ' on' : '') }), h('span', { text: T('Remember password') })]);
       Focus.make(check, function () {
@@ -1811,8 +1809,8 @@
       });
       s.appendChild(setRow('+ Add playlist', '', function () { playlistForm(); }));
       var gcNow = Store.globalCreds();
-      var defNow = (typeof Servers !== 'undefined' && Servers.DEFAULT_LOGIN) || { username: '' };
-      s.appendChild(setRow('Username and password', gcNow.username || defNow.username || 'Change', function () { credentialsForm(); }));
+      var maskedUser = gcNow.username ? (gcNow.username.slice(0, 2) + '••••') : '';
+      s.appendChild(setRow('Username and password', maskedUser || 'Change', function () { credentialsForm(); }));
 
       s.appendChild(h('h2', { text: T('Servers & sync') }));
       s.appendChild(setRow(T('Sync catalogs now'), T('Background, one server at a time'), function () {
@@ -1904,9 +1902,11 @@
         App.confirm('Clear watch history?', 'Continue Watching and resume points will be removed for this playlist.', 'Clear').then(function (ok) { if (ok) { Store.clearProgress(); App.toast('History cleared'); } });
       }));
       s.appendChild(setRow('Clear recently watched channels', '', function () { Store.clearRecent(); App.toast('Cleared'); }));
-      s.appendChild(setRow('Language', I18N.pref === 'ar' ? 'العربية' : (I18N.pref === 'en' ? 'English' : T('Automatic (TV language)')), function () {
+      var langLabel = I18N.pref === 'ar' ? 'العربية' : I18N.pref === 'en' ? 'English' : I18N.pref === 'pt' ? 'Português (Brasil)' : T('Automatic (TV language)');
+      s.appendChild(setRow('Language', langLabel, function () {
         App.menu('Language', [
           { label: 'Automatic (TV language)', v: 'auto', checked: I18N.pref === 'auto' },
+          { label: 'Português (Brasil)', v: 'pt', checked: I18N.pref === 'pt' },
           { label: 'English', v: 'en', checked: I18N.pref === 'en' },
           { label: 'العربية', v: 'ar', checked: I18N.pref === 'ar' }
         ]).then(function (it) {

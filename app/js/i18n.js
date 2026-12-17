@@ -1,4 +1,4 @@
-/* App language: English or Arabic (right-to-left).
+/* App language: English, Arabic (right-to-left) or Portuguese (Brazil).
    "Automatic" follows the TV's own language; Settings → Language can choose one.
    T('Text {0}', x) returns the text in the current language with {0}, {1}… filled in. */
 var I18N = (function () {
@@ -173,25 +173,29 @@ var I18N = (function () {
     'Long-press': 'الضغط المطوّل',
     'Could not open the stream ({0})':'تعذّر فتح البث ({0})', 'Could not start: {0}': 'تعذّر بدء التشغيل: {0}', 'Playback error: {0}': 'خطأ في التشغيل: {0}'
   };
+  var PT = (typeof I18N_PT !== 'undefined') ? I18N_PT : {};
   var MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
   var MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var MONTHS_PT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
   function isAr(code) { return /^ar([-_]|$)/i.test(String(code || '')); }
+  function isPt(code) { return /^pt([-_]|$)/i.test(String(code || '')); }
+  function pick(code) { return isAr(code) ? 'ar' : isPt(code) ? 'pt' : 'en'; }
   /* the TV's language: webOS and Samsung report it through their own system APIs (saved, since Samsung's is async) */
   function systemLang() {
-    try { if (window.PalmSystem && PalmSystem.locale) return isAr(PalmSystem.locale) ? 'ar' : 'en'; } catch (e) {}
+    try { if (window.PalmSystem && PalmSystem.locale) return pick(PalmSystem.locale); } catch (e) {}
     try { var saved = localStorage.getItem('mdx.sysLang'); if (saved) return saved; } catch (e) {}
-    return isAr(navigator.language || (navigator.languages || [])[0]) ? 'ar' : 'en';
+    return pick(navigator.language || (navigator.languages || [])[0]);
   }
   var pref = (Store.settings().lang) || 'auto';
-  var lang = pref === 'ar' || pref === 'en' ? pref : systemLang();
+  var lang = (pref === 'ar' || pref === 'en' || pref === 'pt') ? pref : systemLang();
 
   /* Samsung: the TV menu language comes from tizen.systeminfo (asynchronous). If it differs from what we
      started with, remember it and reload once in the right language. */
   try {
     if (typeof tizen !== 'undefined' && tizen.systeminfo) {
       tizen.systeminfo.getPropertyValue('LOCALE', function (l) {
-        var sys = isAr(l && l.language) ? 'ar' : 'en';
+        var sys = pick(l && l.language);
         var before = null; try { before = localStorage.getItem('mdx.sysLang'); } catch (e) {}
         try { localStorage.setItem('mdx.sysLang', sys); } catch (e) {}
         if ((Store.settings().lang || 'auto') === 'auto' && sys !== lang && before !== sys) location.reload();
@@ -200,12 +204,13 @@ var I18N = (function () {
   } catch (e) {}
 
   function t(s) {
-    var out = (lang === 'ar' && AR[s]) || s;
+    var out = (lang === 'ar' && AR[s]) || (lang === 'pt' && PT[s]) || s;
     for (var i = 1; i < arguments.length; i++) out = out.split('{' + (i - 1) + '}').join(arguments[i]);
     return out;
   }
   /* "3 days" with the right Arabic plural */
   function days(n) {
+    if (lang === 'pt') return n + (n === 1 ? ' dia' : ' dias');
     if (lang !== 'ar') return n + (n === 1 ? ' day' : ' days');
     if (n === 1) return 'يوم واحد';
     if (n === 2) return 'يومان';
@@ -214,16 +219,17 @@ var I18N = (function () {
   }
   /* "10 episodes" with the right Arabic plural */
   function episodes(n) {
+    if (lang === 'pt') return n + (n === 1 ? ' episódio' : ' episódios');
     if (lang !== 'ar') return n + (n === 1 ? ' episode' : ' episodes');
     if (n === 1) return 'حلقة واحدة';
     if (n === 2) return 'حلقتان';
     if (n >= 3 && n <= 10) return n + ' حلقات';
     return n + ' حلقة';
   }
-  function month(i) { return (lang === 'ar' ? MONTHS_AR : MONTHS_EN)[i]; }
+  function month(i) { return (lang === 'ar' ? MONTHS_AR : lang === 'pt' ? MONTHS_PT : MONTHS_EN)[i]; }
 
   var html = document.documentElement;
-  html.lang = lang;
+  html.lang = lang === 'pt' ? 'pt-BR' : lang;
   html.dir = lang === 'ar' ? 'rtl' : 'ltr';
   html.className += ' lang-' + lang;
   try { var simSub = document.querySelector('#sim-player .sim-sub'); if (simSub) simSub.textContent = t('Demo playback'); } catch (e) {}

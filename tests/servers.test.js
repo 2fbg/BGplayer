@@ -13,7 +13,7 @@ test('DEFAULT_SERVERS has the seven official servers with the current addresses 
     assert.equal('username' in s, false);
     assert.equal('password' in s, false);
   });
-  assert.deepEqual(Servers.DEFAULT_LOGIN, { username: '601334065', password: '820866576' });
+  assert.deepEqual(Servers.DEFAULT_LOGIN, { username: '', password: '' });
 });
 
 test('resolveByCode finds a server by partner code, number, name or part of a name', () => {

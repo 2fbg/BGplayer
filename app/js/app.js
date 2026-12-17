@@ -122,6 +122,7 @@ var App = (function () {
      The whole interface and its pop-up menus are drawn larger or smaller: the layer gets the matching share of the
      screen and is scaled back to fill it, so rows and grids simply hold fewer or more items. The player is left as is. */
   var TEXT_SIZES = { s: 0.9, m: 1, l: 1.15, xl: 1.3 };
+  var canZoom = (function () { try { return 'zoom' in document.documentElement.style; } catch (e) { return false; } })();
   function applyTextSize() {
     var z = TEXT_SIZES[Store.settings().textSize] || 1;
     ['app-root', 'modal-layer'].forEach(function (id) {
@@ -129,7 +130,13 @@ var App = (function () {
       if (!st) return;
       st.right = z === 1 ? '' : 'auto'; st.bottom = z === 1 ? '' : 'auto';
       st.width = z === 1 ? '' : (100 / z) + '%'; st.height = z === 1 ? '' : (100 / z) + '%';
-      st.transformOrigin = z === 1 ? '' : '0 0'; st.transform = z === 1 ? '' : 'scale(' + z + ')';
+      if (canZoom) {
+        // real zoom (Chromium, also old LG engines): the layout itself grows, so text and rows stay sharp
+        st.zoom = z === 1 ? '' : String(z);
+        st.transform = ''; st.transformOrigin = '';
+      } else {
+        st.transformOrigin = z === 1 ? '' : '0 0'; st.transform = z === 1 ? '' : 'scale(' + z + ')';
+      }
     });
   }
 
@@ -583,11 +590,8 @@ var App = (function () {
       gc.username = String(login.username).trim();
       gc.password = String(login.password || '').trim();
       gc.remember = login.remember !== false;
-    } else if (!gc.username || !gc.password) {
-      gc.username = Servers.DEFAULT_LOGIN.username;
-      gc.password = Servers.DEFAULT_LOGIN.password;
-      gc.remember = gc.remember !== false;
     }
+    if (!gc.username || !gc.password) return false;
     gc.activeServerIndex = Math.max(0, serverIndex(server.id));
     Store.saveGlobalCreds(gc);
     var list = Store.servers();
@@ -673,7 +677,8 @@ var App = (function () {
       });
     }, { force: !!opts.force });
   }
-  /* Queue every logged-in server, one at a time (active server first). Frequency gates automatic runs. */
+  /* Queue logged-in servers, one at a time. Automatic runs sync only the server in use (the TV's storage is small;
+     all seven at once used to fill it). "Sync catalogs now" (force) queues every logged-in server. */
   function syncAllNow(force) {
     if (!bgSync || typeof Servers === 'undefined') return;
     var freq = Store.settings().syncFrequency || 'startup';
@@ -681,6 +686,7 @@ var App = (function () {
     var ttl = freq === 'daily' ? 86400e3 : freq === 'weekly' ? 7 * 86400e3 : 0;
     var servers = Store.servers().slice();
     var act = Store.active();
+    if (!force && act) servers = servers.filter(function (s) { return String(s.id) === String(act.id); });
     if (act) servers.sort(function (a, b) { return (a.id === act.id ? 0 : 1) - (b.id === act.id ? 0 : 1); });
     servers.forEach(function (srv) {
       if (!Servers.hasLogin(srv, Store.globalCreds())) return;
@@ -846,8 +852,17 @@ var App = (function () {
       localStorage.setItem('mdx-errors', JSON.stringify(list.slice(0, 5)));
     } catch (e) {}
   }
-  window.addEventListener('error', function (e) { noteError((e.message || 'error') + ' @ ' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '')); });
-  window.addEventListener('unhandledrejection', function (e) { var r = e.reason; noteError('promise: ' + (r && (r.stack || r.message) || r)); });
+  function isQuota(e) { return /QuotaExceeded/i.test(String((e && (e.name || e.message)) || e)); }
+  window.addEventListener('error', function (e) {
+    if (isQuota(e.error)) { if (window.Cache && Cache.onQuota) Cache.onQuota(); return; }
+    noteError((e.message || 'error') + ' @ ' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || ''));
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e.reason;
+    // the TV's storage is full: free the picture cache and keep going (not a problem for the viewer)
+    if (isQuota(r)) { try { e.preventDefault(); } catch (x) {} if (window.Cache && Cache.onQuota) Cache.onQuota(); return; }
+    noteError('promise: ' + (r && (r.stack || r.message) || r));
+  });
   function safe(name, fn) { try { fn(); } catch (e) { noteError(name + ': ' + (e && (e.stack || e.message) || e)); } }
   function start() {
     safe('flex', detectFlexGap);
@@ -882,7 +897,9 @@ var App = (function () {
     setInterval(function () { if (api && !document.hidden) refreshAccount(); }, 30 * 60 * 1000);
     safe('servers', initServers);
     var pl = Store.active();
-    var needLogin = !pl || Store.globalCreds().remember === false;   // "remember password" off: sign in again on every start
+    var gcStart = Store.globalCreds();
+    // "remember password" off (or no login yet): sign in again on every start
+    var needLogin = !pl || gcStart.remember === false || !gcStart.username || !gcStart.password;
     if (pl && !needLogin) usePlaylist(pl); else renderAccountChip();
     safe('sync', function () {
       if (pl) setTimeout(function () { syncAllNow(false); }, 8000);

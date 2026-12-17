@@ -391,11 +391,14 @@ var PlayerUI = (function () {
     S.blocking = true;
     var box = h('div', { class: 'err-box' }, [h('h2', { text: T('Playback problem') }), h('p', { text: msg })]);
     var row = h('div', { class: 'btn-row', style: { justifyContent: 'center' } });
-    row.appendChild(Focus.make(h('div', { class: 'btn primary', text: T('Try again'), 'data-autofocus': '1' }), function () { box.remove(); S.blocking = false; S.retried = false; S.errTries = 0; S.altTried = false; if (guard) guard.resetTries(S.gen); startStream(S.kind === 'live' ? 0 : (S.lastPos || curTime())); }));
+    var retry = function () { box.remove(); S.blocking = false; S.retried = false; S.errTries = 0; S.altTried = false; if (guard) guard.resetTries(S.gen); startStream(S.kind === 'live' ? 0 : (S.lastPos || curTime())); };
+    var ytApp = function () { var id = S.video.id; exit(); Channel.openInYouTubeApp(id); };
+    // YouTube on a TV: the TV's own YouTube app is the reliable way to watch it
+    if (S.kind === 'yt') row.appendChild(Focus.make(h('div', { class: 'btn primary', text: T('Open in YouTube app'), 'data-autofocus': '1' }), ytApp));
+    row.appendChild(Focus.make(h('div', { class: 'btn' + (S.kind === 'yt' ? '' : ' primary'), text: T('Try again'), 'data-autofocus': S.kind === 'yt' ? null : '1' }), retry));
     if (S.kind === 'live') row.appendChild(Focus.make(h('div', { class: 'btn', text: T('Switch to {0}', curLiveFmt() === 'ts' ? 'HLS' : 'TS') }), function () {
       setLiveFmt(curLiveFmt() === 'ts' ? 'm3u8' : 'ts'); S.fmtTry = null; box.remove(); S.blocking = false; S.errTries = 0; startStream();
     }));
-    if (S.kind === 'yt') row.appendChild(Focus.make(h('div', { class: 'btn', text: T('Open in YouTube app') }), function () { var id = S.video.id; exit(); Channel.openInYouTubeApp(id); }));
     row.appendChild(Focus.make(h('div', { class: 'btn', text: T('Exit') }), exit));
     box.appendChild(row);
     osd.appendChild(box);
@@ -424,9 +427,9 @@ var PlayerUI = (function () {
     var gen = S.gen;
     if (S.kind === 'yt' && yt.direct && !S.ytEmbedded) {
       S.ytEmbedded = true;
-      var at = S.lastPos || curTime() || 0;
       Player.stop(); yt.direct = false;
-      ytEmbed(S.video, at);
+      // the stream YouTube sent cannot be played by this TV's player: offer the TV's own YouTube app
+      showErrorBox(T('This video cannot play in the app on this TV. Open it in the YouTube app.'));
       return;
     }
     $('player-spinner').classList.add('hidden');
@@ -724,10 +727,12 @@ var PlayerUI = (function () {
       items.push({ head: 'Audio' });
       tr.audio.forEach(function (a) { items.push({ label: a.label, a: 'audio', index: a.index, checked: aCur === a.index }); });
     }
+    items.push({ head: 'Subtitles' });
     if (tr.text.length) {
-      items.push({ head: 'Subtitles' });
       items.push({ label: 'Off', a: 'text', index: -1, checked: tOff });
       tr.text.forEach(function (t) { items.push({ label: t.label, a: 'text', index: t.index, checked: !tOff && tCur === t.index }); });
+    } else {
+      items.push({ label: 'No subtitles found for this video.', a: 'none' });
     }
     // resolution choice: the stream's list is read only when this is opened
     var qCap = +(Store.settings().maxHeight || 0);

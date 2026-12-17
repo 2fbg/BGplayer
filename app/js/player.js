@@ -92,11 +92,15 @@ var Player = (function () {
     ru: 'Russian', rus: 'Russian', pt: 'Portuguese', por: 'Portuguese', ja: 'Japanese', jpn: 'Japanese', ko: 'Korean', kor: 'Korean' };
   var LANGS_AR = { Arabic: 'العربية', English: 'الإنجليزية', French: 'الفرنسية', German: 'الألمانية', Spanish: 'الإسبانية', Italian: 'الإيطالية',
     Turkish: 'التركية', Hindi: 'الهندية', Russian: 'الروسية', Portuguese: 'البرتغالية', Japanese: 'اليابانية', Korean: 'الكورية' };
+  var LANGS_PT = { Arabic: 'Árabe', English: 'Inglês', French: 'Francês', German: 'Alemão', Spanish: 'Espanhol', Italian: 'Italiano',
+    Turkish: 'Turco', Hindi: 'Híndi', Russian: 'Russo', Portuguese: 'Português', Japanese: 'Japonês', Korean: 'Coreano' };
   function langName(code) {
     code = String(code || '').toLowerCase().split(/[-_]/)[0];
     if (!code || code === 'und') return '';
     var en = LANGS[code]; if (!en) return code.toUpperCase();
-    return typeof I18N !== 'undefined' && I18N.lang === 'ar' && LANGS_AR[en] ? LANGS_AR[en] : en;
+    if (typeof I18N !== 'undefined' && I18N.lang === 'ar' && LANGS_AR[en]) return LANGS_AR[en];
+    if (typeof I18N !== 'undefined' && I18N.lang === 'pt' && LANGS_PT[en]) return LANGS_PT[en];
+    return en;
   }
   function audioFormat(fourCC, ch) {
     var f = String(fourCC || '').toLowerCase(), name =
@@ -260,7 +264,10 @@ var Player = (function () {
       video.onplaying = function () { emit('buffering', false); };
       video.ontimeupdate = function () { emit('time', video.currentTime * 1000); };
       video.onended = function () { emit('end'); };
-      video.onerror = function () { emit('error', 'This browser cannot play this stream (TS/HLS streams play on the TV).'); };
+      video.onerror = function () {
+        // MPEG-TS (.ts) cannot be played by the HTML5 player (LG webOS): the caller then tries HLS
+        emit('error', T('This stream could not be played on this TV.'));
+      };
       video.onloadedmetadata = function () { if (startMs > 0 && Math.abs(video.currentTime * 1000 - startMs) > 2000) video.currentTime = startMs / 1000; emit('ready'); };
       emit('buffering', true);
       video.preload = 'auto';
@@ -277,7 +284,11 @@ var Player = (function () {
     stop: function () { if (video) { video.pause(); video.removeAttribute('src'); video.load(); video.style.display = 'none'; } },
     tracks: function () { return { audio: [], text: [] }; },
     selectTrack: function () {},
-    setAspect: function (mode) { if (video) video.className = mode === 'fill' ? 'fill' : (mode === 'auto' ? 'cover' : ''); },
+    setAspect: function (mode) {
+      if (!video) return;
+      video.className = mode === 'fill' ? 'fill' : (mode === 'auto' ? 'cover' : '');
+      video.style.objectFit = mode === 'fill' ? 'fill' : (mode === 'auto' ? 'cover' : 'contain');
+    },
     resync: function () { if (video && isFinite(video.duration)) video.currentTime = Math.max(0, video.currentTime - 0.2); }
   };
 
@@ -534,8 +545,14 @@ var Player = (function () {
       if (at[i].enabled) out.audioCurrent = i;
     }
     if (tt) for (i = 0; i < tt.length; i++) {
-      out.text.push({ index: i, label: (tt[i].language || tt[i].label || T('Subtitle {0}', i + 1)).toUpperCase() });
-      if (tt[i].mode === 'showing') out.textCurrent = i;
+      var tr = tt[i];
+      // only real subtitle tracks (not metadata / thumbnails / chapters)
+      if (tr.kind && tr.kind !== 'subtitles' && tr.kind !== 'captions' && tr.kind !== 'descriptions') continue;
+      var code = String(tr.language || '').toLowerCase();
+      var label = langName(code) || tr.label || T('Subtitle {0}', out.text.length + 1);
+      if (tr.label && langName(code) && String(tr.label).toLowerCase().indexOf(langName(code).toLowerCase()) < 0) label = langName(code) + ' – ' + tr.label;
+      out.text.push({ index: i, label: label });
+      if (tr.mode === 'showing') out.textCurrent = i;
     }
     return out;
   };
@@ -543,7 +560,14 @@ var Player = (function () {
     if (!video) return;
     var i;
     if (type === 'AUDIO' && video.audioTracks) for (i = 0; i < video.audioTracks.length; i++) video.audioTracks[i].enabled = i === index;
-    if (type === 'TEXT' && video.textTracks) for (i = 0; i < video.textTracks.length; i++) video.textTracks[i].mode = i === index ? 'showing' : 'disabled';
+    if (type === 'TEXT' && video.textTracks) {
+      for (i = 0; i < video.textTracks.length; i++) {
+        var tr = video.textTracks[i];
+        if (tr.kind && tr.kind !== 'subtitles' && tr.kind !== 'captions' && tr.kind !== 'descriptions') continue;
+        tr.mode = i === index ? 'showing' : 'disabled';
+      }
+      emit('subtitle', '');   // the TV draws HTML5 subtitles itself: clear the app's own line
+    }
   };
 
   /* ---------- Quality: streams that come in several resolutions (HLS) ----------

@@ -1,6 +1,6 @@
 /* Server registry: built-in servers (DEFAULT_SERVERS) + custom servers added or edited by the user.
    - syncBuiltinServersFromStorage keeps user entries and updates built-in URLs only when !isCustomOverride
-   - credentials: shared login (DEFAULT_LOGIN pre-fills the first connect, like the MK21 app); the viewer can change it
+   - credentials: the viewer types their own login on the login screen (no default login); the viewer can change it
      in Settings. A per-server login overrides the shared one.
    - maskSourceLabel hides the raw domain and credentials in the UI and in exported logs.
    Model: { id, name, baseUrl, username?, password?, isCustomOverride?, sourceKind ('xtream'|'m3u_file'), epgUrl?, lotusCode?, webCode?, enabled? } */
@@ -15,8 +15,8 @@ var Servers = (function () {
     { id: 'server_6', name: 'CINELON', baseUrl: 'http://parcerialife.lat', lotusCode: '21006', webCode: '49375' },
     { id: 'server_7', name: 'MULTT TV', baseUrl: 'http://robustt.lol', lotusCode: '21007', webCode: '428143' }
   ];
-  /* Shared login of the server list (the viewer can change it in the app; stored on the device). */
-  var DEFAULT_LOGIN = { username: '601334065', password: '820866576' };
+  /* No default login: the viewer types their own username and password on the login screen. */
+  var DEFAULT_LOGIN = { username: '', password: '' };
 
   function normBase(s) {
     s = String(s || '').replace(/^\s+|\s+$/g, '');

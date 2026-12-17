@@ -3,8 +3,17 @@
    quietly in the background. If the device has no IndexedDB, everything simply loads from the internet as before. */
 var Cache = (function () {
   var DB = 'mdlx-cache', dbJob = null;
-  var IMG_MAX = 1500;         // pictures kept (oldest seen are removed first); card pictures are small (about 30 KB)
-  var IMG_MAX_BYTES = 1500000; // a single picture larger than this is not kept (big backdrops stay in the browser cache)
+  var TV_DEV = typeof Platform !== 'undefined' && (Platform.name === 'tizen' || Platform.name === 'webos' || Platform.name === 'android');
+  var IMG_MAX = TV_DEV ? 450 : 900;   // pictures kept (oldest seen are removed first); TVs have a small storage quota
+  var IMG_MAX_BYTES = 900000; // a single picture larger than this is not kept (big backdrops stay in the browser cache)
+  var quotaAt = 0;
+  /* Storage full (QuotaExceededError): drop the saved pictures (they load again when needed) and pause saving for a while. */
+  function onQuota() {
+    var now = Date.now();
+    if (now - quotaAt < 5000) return;
+    quotaAt = now;
+    try { tx('img', 'readwrite', function (s) { s.clear(); }).catch(function () {}); } catch (e) {}
+  }
 
   function db() {
     if (dbJob) return dbJob;
@@ -37,7 +46,12 @@ var Cache = (function () {
 
   /* ---------- data: { t: saved at, v: value } ---------- */
   function getData(key) { return tx('data', 'readonly', function (s) { return s.get(key); }).then(function (r) { return r || null; }, function () { return null; }); }
-  function setData(key, v) { return tx('data', 'readwrite', function (s) { s.put({ t: Date.now(), v: v }, key); }).catch(function () {}); }
+  function setData(key, v) {
+    if (Date.now() - quotaAt < 60000) return Promise.resolve();   // storage full a moment ago: don't fill it again
+    return tx('data', 'readwrite', function (s) { s.put({ t: Date.now(), v: v }, key); }).catch(function (e) {
+      if (/Quota/i.test(String((e && (e.name || e.message)) || e))) onQuota();
+    });
+  }
   function clearData(prefix) {
     return tx('data', 'readwrite', function (s) {
       var rq = s.openCursor();
@@ -61,8 +75,10 @@ var Cache = (function () {
       return r.blob();
     }).then(function (b) {
       if (/^(text|application\/json)/.test(b.type || '')) throw new Error('not an image');
-      if (b.size && b.size <= IMG_MAX_BYTES) {
-        tx('img', 'readwrite', function (s) { s.put({ t: Date.now(), b: b }, url); }).then(trimSoon, function () {});
+      if (b.size && b.size <= IMG_MAX_BYTES && Date.now() - quotaAt > 60000) {
+        tx('img', 'readwrite', function (s) { s.put({ t: Date.now(), b: b }, url); }).then(trimSoon, function (e) {
+          if (/Quota/i.test(String((e && (e.name || e.message)) || e))) onQuota();
+        });
       }
       return b;
     });
@@ -159,7 +175,7 @@ var Cache = (function () {
       return tx('img', 'readonly', function (s) { return s.get(key); }).then(function (r) {
         if (r && r.b) {
           // remember it was used, so busy pictures are kept (at most once a day)
-          if (Date.now() - r.t > 86400000) tx('img', 'readwrite', function (s) { s.put({ t: Date.now(), b: r.b }, key); }).catch(function () {});
+          if (Date.now() - r.t > 86400000 && Date.now() - quotaAt > 60000) tx('img', 'readwrite', function (s) { s.put({ t: Date.now(), b: r.b }, key); }).catch(function (e) { if (/Quota/i.test(String((e && (e.name || e.message)) || e))) onQuota(); });
           return r.b;
         }
         if (!w) return fromNet(url);
@@ -168,7 +184,7 @@ var Cache = (function () {
           return r2 && r2.b ? r2.b : fetchBlob(url);
         }).then(function (big) {
           return shrink(big, w).then(function (small) {
-            if (small.size && small.size <= IMG_MAX_BYTES) tx('img', 'readwrite', function (s) { s.put({ t: Date.now(), b: small }, key); }).then(trimSoon, function () {});
+            if (small.size && small.size <= IMG_MAX_BYTES && Date.now() - quotaAt > 60000) tx('img', 'readwrite', function (s) { s.put({ t: Date.now(), b: small }, key); }).then(trimSoon, function (e) { if (/Quota/i.test(String((e && (e.name || e.message)) || e))) onQuota(); });
             return small;
           });
         });
@@ -264,5 +280,5 @@ var Cache = (function () {
   }
 
   return { getData: getData, setData: setData, clearData: clearData, image: image, clearImages: clearImages, live: live,
-    lazy: lazy, lazyReset: lazyReset };
+    lazy: lazy, lazyReset: lazyReset, onQuota: onQuota };
 })();
