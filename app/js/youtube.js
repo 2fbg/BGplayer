@@ -242,7 +242,9 @@ var Channel = (function () {
     { num: '3', version: '20.10.38', client: { clientName: 'ANDROID', clientVersion: '20.10.38', androidSdkVersion: 30, osName: 'Android', osVersion: '11' } },
     { num: '28', version: '1.60.19', client: { clientName: 'ANDROID_VR', clientVersion: '1.60.19', androidSdkVersion: 32, deviceMake: 'Oculus', deviceModel: 'Quest 3', osName: 'Android', osVersion: '12' } }
   ];
-  // YouTube now and then answers without the stream (or with a sign-in demand): ask again, up to 3 times in all
+  // YouTube now and then answers without the stream (or with a sign-in demand): ask again, up to 3 times in all;
+  // then an anonymous public mirror (Piped) resolves the video, so no account is needed on the TV
+  var YT_MIRRORS = ['https://api.piped.private.coffee', 'https://pipedapi.ducks.party'];
   function stream(id) {
     var n = 0;
     function next() {
@@ -251,6 +253,29 @@ var Channel = (function () {
         if (n >= YT_CLIENTS.length * 3) throw e;
         return next();
       });
+    }
+    return next().catch(function () { return mirrorStream(id); });
+  }
+  function mirrorOnce(id, host) {
+    return fetchText(host + '/streams/' + encodeURIComponent(id), 9000).then(function (txt) {
+      var d; try { d = JSON.parse(txt); } catch (e) { throw new Error('bad answer'); }
+      if (!d || d.error || d.message) throw new Error('not playable');
+      var live = !!d.livestream;
+      if (live && d.hls) return { url: d.hls, live: true };
+      var muxed = (d.videoStreams || []).filter(function (f) {
+        return f && f.url && !f.videoOnly && /^video\/mp4/.test(f.mimeType || '');
+      }).sort(function (a, b) { return (parseInt(b.quality, 10) || 0) - (parseInt(a.quality, 10) || 0); });
+      if (muxed.length) return { url: muxed[0].url, live: false, height: parseInt(muxed[0].quality, 10) || 360,
+        duration: (+d.duration || 0) * 1000 };
+      if (d.hls) return { url: d.hls, live: false, height: 0, duration: (+d.duration || 0) * 1000 };
+      throw new Error('no stream');
+    });
+  }
+  function mirrorStream(id) {
+    var i = 0;
+    function next() {
+      if (i >= YT_MIRRORS.length) return Promise.reject(new Error('no stream'));
+      return mirrorOnce(id, YT_MIRRORS[i++]).catch(next);
     }
     return next();
   }
