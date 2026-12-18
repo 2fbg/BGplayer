@@ -119,24 +119,19 @@ var App = (function () {
   }
 
   /* ---------- text size (Settings > General) ----------
-     The whole interface and its pop-up menus are drawn larger or smaller: the layer gets the matching share of the
-     screen and is scaled back to fill it, so rows and grids simply hold fewer or more items. The player is left as is. */
+     The interface, its pop-up menus and the player's controls are drawn larger or smaller: the layer gets the matching
+     share of the screen and is scaled back to fill it, so rows and grids simply hold fewer or more items. The video
+     picture itself stays full screen (only the controls over it grow). A plain scale keeps the old LG engines from
+     cutting the layout (CSS zoom did cut it on the TV). */
   var TEXT_SIZES = { s: 0.9, m: 1, l: 1.15, xl: 1.3 };
-  var canZoom = (function () { try { return 'zoom' in document.documentElement.style; } catch (e) { return false; } })();
   function applyTextSize() {
     var z = TEXT_SIZES[Store.settings().textSize] || 1;
-    ['app-root', 'modal-layer'].forEach(function (id) {
+    ['app-root', 'modal-layer', 'osd'].forEach(function (id) {
       var el = document.getElementById(id), st = el && el.style;
       if (!st) return;
       st.right = z === 1 ? '' : 'auto'; st.bottom = z === 1 ? '' : 'auto';
       st.width = z === 1 ? '' : (100 / z) + '%'; st.height = z === 1 ? '' : (100 / z) + '%';
-      if (canZoom) {
-        // real zoom (Chromium, also old LG engines): the layout itself grows, so text and rows stay sharp
-        st.zoom = z === 1 ? '' : String(z);
-        st.transform = ''; st.transformOrigin = '';
-      } else {
-        st.transformOrigin = z === 1 ? '' : '0 0'; st.transform = z === 1 ? '' : 'scale(' + z + ')';
-      }
+      st.transformOrigin = z === 1 ? '' : '0 0'; st.transform = z === 1 ? '' : 'scale(' + z + ')';
     });
   }
 

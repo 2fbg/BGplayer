@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>BGPlayer YouTube Player</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+  /* taller than the screen: YouTube's own title bar and logo strip fall outside the visible area */
+  #p, #p iframe { position: absolute; left: 0; top: -18vh; width: 100vw; height: 136vh; border: 0; pointer-events: none; }
+  body.fit #p, body.fit #p iframe { top: 0; height: 100vh; }
+  #adc { display: none; position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2; background: #000;
+    color: #fff; font: 600 3.4vh/1.6 "Segoe UI", Roboto, Arial, sans-serif; text-align: center; }
+  body.ad #adc { display: block; }
+  #adc div { position: absolute; left: 0; right: 0; top: 50%; margin-top: -9vh; }
+  #adc i { display: block; width: 6vh; height: 6vh; margin: 0 auto 3vh; border-radius: 50%;
+    border: .6vh solid rgba(255,255,255,.2); border-top-color: #e50914; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div id="p"></div>
+<div id="adc"><div><i></i><span id="adt">Getting your video ready…</span></div></div>
+<script>
+/* BGPlayer YouTube Player: hosts the YouTube player on a real web address (GitHub Pages), so YouTube allows playback.
+   URL parameters: v (video id), start (seconds), fit=1 (show vertical videos entire), q (quality hint), lang.
+   Messages to the app (JSON strings, src "mdx-yt"):
+     {ev:"ready"} {ev:"state", state} {ev:"time", t, d, ad} {ev:"ended"} {ev:"error", code} {ev:"ad", on} {ev:"info", ...}
+   Commands from the app: play, pause, toggle, seek, mute, unmute, volume, rate, captions, info. */
+(function () {
+  var q = {};
+  location.search.slice(1).split('&').forEach(function (kv) {
+    if (!kv) return;
+    var i = kv.indexOf('=');
+    q[decodeURIComponent(i < 0 ? kv : kv.slice(0, i))] = i < 0 ? '' : decodeURIComponent(kv.slice(i + 1));
+  });
+  var vid = /^[\w-]{11}$/.test(q.v || '') ? q.v : null;
+  var start = Math.max(0, parseInt(q.start || '0', 10) || 0);
+  var quality = /^(small|medium|large|hd720|hd1080)$/.test(q.q || '') ? q.q : null;
+  if (q.fit === '1') document.body.className = 'fit';
+  var lang = (q.lang || navigator.language || 'en').slice(0, 2).toLowerCase();
+  if (lang === 'ar') { var adt = document.getElementById('adt'); adt.textContent = 'جاري تجهيز الفيديو…'; adt.dir = 'rtl'; }
+  else if (lang === 'pt') { document.getElementById('adt').textContent = 'Preparando o vídeo…'; }
+
+  function send(o) { o.src = 'mdx-yt'; try { window.parent.postMessage(JSON.stringify(o), '*'); } catch (e) {} }
+  if (!vid) { send({ ev: 'error', code: 'bad-id' }); return; }
+
+  var player = null, mainDur = 0, lastMain = start, adOn = false, mutedByAd = false, userMuted = false;
+  var wantPlay = true, moving = false, prevPos = -1, captionsLang = null, tracks = [];
+  var dog = null, ticker = null, kickT = null, stuck = 0, reloaded = false, endedSent = false;
+
+  function dur() { try { return player.getDuration() || 0; } catch (e) { return 0; } }
+  function cur() { try { return player.getCurrentTime() || 0; } catch (e) { return 0; } }
+  function state() { try { return player.getPlayerState(); } catch (e) { return -1; } }
+  function realEnd() { var d = mainDur || dur(); return d > 0 && !adOn && Math.max(lastMain, cur()) >= d - 3; }
+
+  /* Ads: the IFrame API has no ad event. During an ad the time moves with no length (pre-roll) or with a much
+     shorter length than the video (mid-roll), or the state stays "unstarted" while the clock moves. */
+  function sample() {
+    var t = cur(), step = t - prevPos;
+    moving = prevPos >= 0 && step > 0.1 && step < 3;
+    prevPos = t;
+    return t;
+  }
+  function isAd() {
+    var d = dur(), st = state();
+    return !!((mainDur && d && d < mainDur - 2 && d < mainDur * 0.9) || (!d && moving) || (st === -1 && moving));
+  }
+  function setAd(on) {
+    if (on === adOn) return;
+    adOn = on;
+    document.body.classList.toggle('ad', on);
+    try {
+      if (on && !player.isMuted()) { player.mute(); mutedByAd = true; }
+      if (!on && mutedByAd) { mutedByAd = false; if (!userMuted) player.unMute(); }
+    } catch (e) {}
+    send({ ev: 'ad', on: on });
+  }
+
+  function kick() {
+    clearTimeout(kickT);
+    kickT = setTimeout(function () {
+      if (adOn || moving) return;
+      var st = state();
+      if (wantPlay && st !== 1 && st !== 3) { try { player.playVideo(); } catch (e) {} }
+    }, 900);
+  }
+  function watchdog() {
+    clearInterval(dog);
+    dog = setInterval(function () {
+      var st = state();
+      if (!wantPlay || adOn || moving || st === 1 || st === 3 || (st === 0 && realEnd())) { stuck = 0; return; }
+      stuck++;
+      try {
+        if (stuck === 3 || stuck === 12) player.playVideo();
+        // played without sound first (always allowed); the sound comes back a moment later
+        if (stuck === 6) { player.mute(); player.playVideo(); setTimeout(function () { try { if (!adOn && !userMuted) player.unMute(); } catch (e) {} }, 900); }
+        if (stuck === 45 && !reloaded) { reloaded = true; stuck = 0; player.loadVideoById({ videoId: vid, startSeconds: Math.floor(lastMain) }); }
+      } catch (e) {}
+    }, 1000);
+  }
+
+  function readTracks() {
+    try {
+      var list = player.getOption('captions', 'tracklist') || [];
+      if (list.length) tracks = list.map(function (t) { return { code: t.languageCode, name: t.displayName || t.languageName || t.languageCode }; });
+    } catch (e) {}
+  }
+  function sendInfo() {
+    readTracks();
+    var rates = [1];
+    try { rates = player.getAvailablePlaybackRates() || [1]; } catch (e) {}
+    send({ ev: 'info', rates: rates, rate: player.getPlaybackRate ? player.getPlaybackRate() : 1, tracks: tracks, captions: captionsLang });
+  }
+
+  function tick() {
+    if (!player || !player.getPlayerState) return;
+    var t = sample(), d = dur(), st = state(), ad = isAd();
+    setAd(ad);
+    if (!ad && d > mainDur) mainDur = d;
+    if (!ad && t > 0) lastMain = t;
+    send({ ev: 'time', t: ad && mainDur ? lastMain : t, d: ad && mainDur ? mainDur : (mainDur || d), ad: ad });
+    if (!wantPlay || ad || st === 3 || st === -1) return;
+    if (st === 0 && realEnd() && !endedSent) { endedSent = true; wantPlay = false; send({ ev: 'ended' }); }
+    else if (st === 0) kick();   // an ad ended, not the video
+  }
+
+  window.onYouTubeIframeAPIReady = function () {
+    player = new YT.Player('p', {
+      width: '100%', height: '100%', videoId: vid,
+      playerVars: {
+        autoplay: 1, mute: 0, controls: 0, rel: 0, modestbranding: 1, playsinline: 1,
+        fs: 0, iv_load_policy: 3, disablekb: 1, start: start, origin: location.origin
+      },
+      events: {
+        onReady: function () {
+          if (quality) { try { player.setPlaybackQuality(quality); } catch (e) {} }
+          mainDur = dur();
+          send({ ev: 'ready' });
+          player.playVideo();
+          watchdog();
+          clearInterval(ticker); ticker = setInterval(tick, 500);
+        },
+        onStateChange: function (e) {
+          send({ ev: 'state', state: e.data });
+          if (e.data === 1) { endedSent = false; clearTimeout(kickT); }
+          if (e.data === 0) { if (realEnd() && !endedSent) { endedSent = true; wantPlay = false; send({ ev: 'ended' }); } else kick(); }
+          if (e.data === -1 || e.data === 5 || e.data === 2) kick();
+        },
+        onError: function (e) { send({ ev: 'error', code: e.data }); }
+      }
+    });
+  };
+
+  window.addEventListener('message', function (e) {
+    var m;
+    try { m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (x) { return; }
+    if (!m || !m.cmd || !player || !player.getPlayerState) return;
+    switch (m.cmd) {
+      case 'play': wantPlay = true; endedSent = false; player.playVideo(); break;
+      case 'pause': wantPlay = false; player.pauseVideo(); break;
+      case 'toggle':
+        if (state() === 1) { wantPlay = false; player.pauseVideo(); }
+        else { wantPlay = true; endedSent = false; player.playVideo(); }
+        break;
+      case 'seek': if (typeof m.t === 'number' && !adOn) { lastMain = Math.max(0, m.t); endedSent = false; player.seekTo(lastMain, true); } break;
+      case 'mute': userMuted = true; mutedByAd = false; player.mute(); break;
+      case 'unmute': userMuted = false; if (adOn) mutedByAd = true; else player.unMute(); break;
+      case 'volume': if (typeof m.v === 'number') { player.setVolume(Math.max(0, Math.min(100, m.v))); if (m.v > 0) userMuted = false; } break;
+      case 'rate': if (typeof m.r === 'number') player.setPlaybackRate(m.r); break;
+      case 'captions':
+        if (m.lang) { player.loadModule('captions'); player.setOption('captions', 'track', { languageCode: m.lang }); captionsLang = m.lang; }
+        else { try { player.setOption('captions', 'track', {}); player.unloadModule('captions'); } catch (x) {} captionsLang = null; }
+        break;
+      case 'info': sendInfo(); break;
+    }
+  });
+
+  var s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  s.onerror = function () { send({ ev: 'error', code: 'api-load' }); };
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>

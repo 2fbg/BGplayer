@@ -1,6 +1,17 @@
 /* YouTube channels added by the viewer: latest uploads, Videos / Shorts / Playlists tabs and featured video. */
 var Channel = (function () {
 
+  /* Player page on this project's GitHub Pages: YouTube only plays inside a page with a real web address (an app
+     page on the TV is refused: error 153). The page posts the video's state and time back to the app. */
+  var PLAYER_URL = 'https://2fbg.github.io/BGplayer/ytplayer/';
+  function playerUrl(id, o) {
+    o = o || {};
+    return PLAYER_URL + '?v=' + encodeURIComponent(id) + '&mode=' + (o.mode || 'full') +
+      (o.start ? '&start=' + o.start : '') +
+      (o.fit ? '&fit=1' : '') + (o.q ? '&q=' + o.q : '') +
+      (typeof I18N !== 'undefined' && I18N.lang ? '&lang=' + I18N.lang : '');
+  }
+
   function thumb(id, big) { return 'https://i.ytimg.com/vi/' + id + '/' + (big ? 'maxresdefault' : 'hqdefault') + '.jpg'; }
 
   function parseFeed(xmlText) {
@@ -226,18 +237,30 @@ var Channel = (function () {
      stream (picture and sound together) can be downloaded in full; HD is refused after the first piece. Live
      videos come as HLS. TV apps may read other sites (no CORS); in a desktop browser this fails, and the app
      falls back to YouTube's player. */
-  var YT_APP = { clientName: 'ANDROID', clientVersion: '20.10.38', androidSdkVersion: 30, osName: 'Android', osVersion: '11' };
-  // YouTube now and then answers without the 360p stream (seen on a Samsung TV): ask again, up to 3 times in all
+  // two clients: when YouTube asks one for a sign-in ("confirm you're not a bot"), the other often still answers
+  var YT_CLIENTS = [
+    { num: '3', version: '20.10.38', client: { clientName: 'ANDROID', clientVersion: '20.10.38', androidSdkVersion: 30, osName: 'Android', osVersion: '11' } },
+    { num: '28', version: '1.60.19', client: { clientName: 'ANDROID_VR', clientVersion: '1.60.19', androidSdkVersion: 32, deviceMake: 'Oculus', deviceModel: 'Quest 3', osName: 'Android', osVersion: '12' } }
+  ];
+  // YouTube now and then answers without the stream (or with a sign-in demand): ask again, up to 3 times in all
   function stream(id) {
-    return streamOnce(id).catch(function () { return streamOnce(id); }).catch(function () { return streamOnce(id); });
+    var n = 0;
+    function next() {
+      var cli = YT_CLIENTS[n % YT_CLIENTS.length]; n++;
+      return streamOnce(id, cli).catch(function (e) {
+        if (n >= YT_CLIENTS.length * 3) throw e;
+        return next();
+      });
+    }
+    return next();
   }
-  function streamOnce(id) {
+  function streamOnce(id, ytApp) {
     return new Promise(function (resolve, reject) {
       var x = new XMLHttpRequest();
       x.open('POST', 'https://www.youtube.com/youtubei/v1/player?prettyPrint=false', true);
       x.setRequestHeader('Content-Type', 'application/json');
-      x.setRequestHeader('X-Youtube-Client-Name', '3');
-      x.setRequestHeader('X-Youtube-Client-Version', YT_APP.clientVersion);
+      x.setRequestHeader('X-Youtube-Client-Name', ytApp.num);
+      x.setRequestHeader('X-Youtube-Client-Version', ytApp.version);
       x.timeout = 12000;
       x.onload = function () {
         var d; try { d = JSON.parse(x.responseText); } catch (e) { reject(new Error('bad answer')); return; }
@@ -253,7 +276,7 @@ var Channel = (function () {
       };
       x.onerror = x.ontimeout = function () { reject(new Error('network')); };
       var hl = typeof I18N !== 'undefined' && I18N.lang === 'ar' ? 'ar' : 'en';
-      var client = {}; for (var k in YT_APP) client[k] = YT_APP[k];
+      var client = {}; for (var k in ytApp.client) client[k] = ytApp.client[k];
       client.hl = hl;
       x.send(JSON.stringify({ context: { client: client }, videoId: id, contentCheckOk: true, racyCheckOk: true }));
     });
@@ -358,6 +381,6 @@ var Channel = (function () {
   });
 
   return { DEFAULT_CHANNELS: DEFAULT_CHANNELS, of: of, userChannels: userChannels, allChannels: allChannels,
-    addChannel: addChannel, removeChannel: removeChannel, avatar: avatar, search: search, resolve: resolve, isShort: isShort, shortThumb: shortThumb, thumb: thumb, stream: stream, preview: { play: previewPlay, stop: pvStop, destroy: pvDestroy, suspend: pvSuspend }, loadApi: loadApi, openInYouTubeApp: openInYouTubeApp };
+    addChannel: addChannel, removeChannel: removeChannel, avatar: avatar, search: search, resolve: resolve, isShort: isShort, shortThumb: shortThumb, thumb: thumb, playerUrl: playerUrl, stream: stream, preview: { play: previewPlay, stop: pvStop, destroy: pvDestroy, suspend: pvSuspend }, loadApi: loadApi, openInYouTubeApp: openInYouTubeApp };
 })();
 var Preview = Channel.preview;

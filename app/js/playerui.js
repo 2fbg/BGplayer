@@ -427,9 +427,9 @@ var PlayerUI = (function () {
     var gen = S.gen;
     if (S.kind === 'yt' && yt.direct && !S.ytEmbedded) {
       S.ytEmbedded = true;
+      var at = S.lastPos || curTime() || 0;
       Player.stop(); yt.direct = false;
-      // the stream YouTube sent cannot be played by this TV's player: offer the TV's own YouTube app
-      showErrorBox(T('This video cannot play in the app on this TV. Open it in the YouTube app.'));
+      ytEmbed(S.video, at);   // direct stream refused/failed: YouTube's own player (hosted page) then
       return;
     }
     $('player-spinner').classList.add('hidden');
@@ -1044,9 +1044,26 @@ var PlayerUI = (function () {
     });
   }
   function ytEmbed(v, startMs) {
-    // the embedded YouTube page is not part of the app: offer the TV's own YouTube app instead
     yt.direct = false;
-    onError(T('YouTube did not start. Check the internet connection, or open it in the YouTube app.'));
+    var holder = $('yt-holder');
+    holder.style.display = 'block';
+    holder.innerHTML = '';
+    holder.classList.add('covered');   // hidden until YouTube actually plays
+    $('player-spinner').classList.remove('hidden');
+    buildVodOsd(); showOsd();
+    if (yt.frame) yt.frame = null;
+    yt.frame = document.createElement('iframe');
+    yt.frame.setAttribute('allow', 'autoplay; encrypted-media');
+    yt.frame.src = Channel.playerUrl(v.id, { mode: 'full', start: Math.floor((startMs || 0) / 1000),
+      fit: v.short || Channel.isShort(v.id) });
+    applyYtQuality(yt.frame);
+    holder.appendChild(yt.frame);
+    if (startMs > 0) App.toast(T('Resuming from {0}', fmtTime(startMs)));
+    if (!v.trailer) ytFindNeighbours(v);   // a trailer: no channel list, it just ends
+    clearTimeout(yt.readyTimer);
+    yt.readyTimer = setTimeout(function () {
+      if (S && S.kind === 'yt' && yt.state !== 1) onError('YouTube did not start. Check the internet connection, or open it in the YouTube app.');
+    }, 25000);
   }
   /* Quality: YouTube picks its resolution from the player's size, so we size the player accordingly
      and scale it to the screen. */
