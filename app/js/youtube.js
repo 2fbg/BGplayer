@@ -275,9 +275,29 @@ var Channel = (function () {
     var i = 0;
     function next() {
       if (i >= YT_MIRRORS.length) return Promise.reject(new Error('no stream'));
-      return mirrorOnce(id, YT_MIRRORS[i++]).catch(next);
+      return mirrorOnce(id, YT_MIRRORS[i++]).then(function (st) { st.mirror = true; return st; }, next);
     }
     return next();
+  }
+  /* SponsorBlock: the paid-promotion and promo parts inside a video, from the public SponsorBlock list.
+     They are skipped while the video plays, so sponsor reads and promo breaks do not interrupt it. */
+  var sbJobs = {};
+  function sponsorSegments(id) {
+    if (!sbJobs[id]) {
+      var cats = encodeURIComponent(JSON.stringify(['sponsor', 'selfpromo', 'interaction']));
+      sbJobs[id] = fetchText('https://sponsor.ajay.app/api/skipSegments?videoID=' + encodeURIComponent(id) + '&categories=' + cats, 8000)
+        .then(function (txt) {
+          var list = JSON.parse(txt);
+          return (list || []).filter(function (s) {
+            return s && s.segment && s.actionType !== 'mute' && s.actionType !== 'full';
+          }).map(function (s) {
+            return { start: +s.segment[0] || 0, end: +s.segment[1] || 0 };
+          }).filter(function (s) { return s.end > s.start; })
+            .sort(function (a, b) { return a.start - b.start; });
+        })
+        .catch(function () { return []; });
+    }
+    return sbJobs[id];
   }
   function streamOnce(id, ytApp) {
     return new Promise(function (resolve, reject) {
@@ -406,6 +426,6 @@ var Channel = (function () {
   });
 
   return { DEFAULT_CHANNELS: DEFAULT_CHANNELS, of: of, userChannels: userChannels, allChannels: allChannels,
-    addChannel: addChannel, removeChannel: removeChannel, avatar: avatar, search: search, resolve: resolve, isShort: isShort, shortThumb: shortThumb, thumb: thumb, playerUrl: playerUrl, stream: stream, preview: { play: previewPlay, stop: pvStop, destroy: pvDestroy, suspend: pvSuspend }, loadApi: loadApi, openInYouTubeApp: openInYouTubeApp };
+    addChannel: addChannel, removeChannel: removeChannel, avatar: avatar, search: search, resolve: resolve, isShort: isShort, shortThumb: shortThumb, thumb: thumb, playerUrl: playerUrl, stream: stream, mirrorStream: mirrorStream, sponsorSegments: sponsorSegments, preview: { play: previewPlay, stop: pvStop, destroy: pvDestroy, suspend: pvSuspend }, loadApi: loadApi, openInYouTubeApp: openInYouTubeApp };
 })();
 var Preview = Channel.preview;

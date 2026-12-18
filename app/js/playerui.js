@@ -380,7 +380,7 @@ var PlayerUI = (function () {
         // a stream that plays well for half a minute starts with a fresh set of automatic retries
         clearTimeout(S.okTimer); S.okTimer = setTimeout(function () { if (S) S.errTries = 0; }, 30000);
       },
-      time: function (t) { if (!S) return; if (t > 0) S.lastPos = t; updateBar(); save(false); maybeShowNextUp(); },
+      time: function (t) { if (!S) return; if (t > 0) S.lastPos = t; if (S.kind === 'yt' && yt.direct) ytSkipAt(t); updateBar(); save(false); maybeShowNextUp(); },
       end: function () { onEnded(); },
       error: function (msg) { onError(msg); },
       subtitle: function (t) { var b = $('subtitle-box'); b.innerHTML = ''; if (t) { var sp = h('span', { dir: 'auto' }); subNodes(t, sp); if (sp.textContent.trim()) b.appendChild(sp); } },
@@ -426,9 +426,26 @@ var PlayerUI = (function () {
     if (!S) return;
     var gen = S.gen;
     if (S.kind === 'yt' && yt.direct && !S.ytEmbedded) {
-      S.ytEmbedded = true;
+      var mine = S;
       var at = S.lastPos || curTime() || 0;
       Player.stop(); yt.direct = false;
+      // the direct stream failed to play: try the public mirror first (still no YouTube ads)
+      if (!S.ytMirrored && typeof Channel.mirrorStream === 'function') {
+        S.ytMirrored = true;
+        $('player-spinner').classList.remove('hidden');
+        Channel.mirrorStream(S.video.id).then(function (st) {
+          if (S !== mine) return;
+          yt.direct = true;
+          S.url = st.url; S.durationHint = st.duration || 0;
+          Player.open(st.url, { startMs: st.live ? 0 : at, live: st.live, title: S.title, durationHint: S.durationHint });
+        }, function () {
+          if (S !== mine) return;
+          S.ytEmbedded = true; yt.direct = false;
+          ytEmbed(S.video, at);
+        });
+        return;
+      }
+      S.ytEmbedded = true; yt.direct = false;
       ytEmbed(S.video, at);   // direct stream refused/failed: YouTube's own player (hosted page) then
       return;
     }
@@ -965,7 +982,7 @@ var PlayerUI = (function () {
   }
 
   /* ---------- YouTube (direct stream on TV, or the TV's own YouTube app) ---------- */
-  var yt = { frame: null, t: 0, d: 0, state: -1, timer: null, readyTimer: null };
+  var yt = { frame: null, t: 0, d: 0, state: -1, timer: null, readyTimer: null, segs: [], lastSkip: 0 };
   function ytSend(cmd) {
     try { if (yt.frame && yt.frame.contentWindow) yt.frame.contentWindow.postMessage(JSON.stringify(cmd), '*'); } catch (e) {}
   }
@@ -986,7 +1003,9 @@ var PlayerUI = (function () {
         $('yt-holder').classList.remove('covered');
         clearTimeout(yt.readyTimer);
       }
-      yt.t = nt; yt.d = (m.d || 0) * 1000; updateBar();
+      yt.t = nt; yt.d = (m.d || 0) * 1000;
+      if (!m.ad) ytSkipAt(yt.t);
+      updateBar();
       if (!m.ad) save(false);   // during an ad the page reports the video's last real position: nothing new to save
     }
     // an ad: the app's controls step aside so YouTube's ad box (and its Skip button) can be seen and clicked
@@ -1024,6 +1043,7 @@ var PlayerUI = (function () {
     common({ kind: 'yt', video: v, title: v.title, sub: v.ch || '', key: v.trailer ? null : 'yt:' + v.id,
       meta: { type: 'yt', id: v.id, title: v.title } });
     yt.t = startMs || 0; yt.d = 0; yt.state = -1; yt.adSeen = false; yt.direct = false;
+    ytLoadSegs(v);
     if (ytDirectWanted()) { ytDirect(v, startMs); return; }
     ytEmbed(v, startMs);
   }
@@ -1036,6 +1056,7 @@ var PlayerUI = (function () {
     if (!v.trailer) ytFindNeighbours(v);   // a trailer: no channel list, it just ends
     Channel.stream(v.id).then(function (st) {
       if (S !== mine) return;
+      S.ytMirrored = !!st.mirror;
       S.url = st.url; S.durationHint = st.duration || 0;
       Player.open(st.url, { startMs: st.live ? 0 : (startMs || 0), live: st.live, title: v.title, durationHint: S.durationHint });
     }, function () {
@@ -1181,6 +1202,32 @@ var PlayerUI = (function () {
     });
   }
 
+  /* SponsorBlock: skip the paid-promotion and promo parts of the video (ads made by the channel itself). */
+  function ytLoadSegs(v) {
+    yt.segs = []; yt.lastSkip = 0;
+    if (!v || v.trailer || typeof Channel.sponsorSegments !== 'function') return;
+    var mine = S;
+    Channel.sponsorSegments(v.id).then(function (segs) {
+      if (S && S === mine && S.kind === 'yt' && S.video === v) yt.segs = segs || [];
+    });
+  }
+  function ytSkipAt(tMs) {
+    if (!yt.segs || !yt.segs.length) return false;
+    var t = tMs / 1000;
+    if (Date.now() - yt.lastSkip < 2000) return false;
+    for (var i = 0; i < yt.segs.length; i++) {
+      var sg = yt.segs[i];
+      if (t >= sg.start - 0.2 && t < sg.end - 0.4) {
+        yt.lastSkip = Date.now();
+        yt.t = sg.end * 1000;
+        if (yt.direct) Player.seek(sg.end * 1000);
+        else ytSend({ cmd: 'seek', t: sg.end });
+        App.toast(T('Skipping ad'));
+        return true;
+      }
+    }
+    return false;
+  }
   function ytTime() { return yt.direct ? Player.time() : yt.t; }
   function ytDuration() { return yt.direct ? (Player.duration() || (S && S.durationHint) || 0) : yt.d; }
   function ytPaused() { return yt.direct ? Player.paused() : yt.state === 2; }
@@ -1191,7 +1238,7 @@ var PlayerUI = (function () {
     clearTimeout(yt.readyTimer);
     var holder = $('yt-holder');
     holder.innerHTML = ''; holder.style.display = 'none';
-    yt.frame = null; yt.state = -1;
+    yt.frame = null; yt.state = -1; yt.segs = [];
   }
 
   return { playLive: playLive, playMovie: playMovie, playEpisode: playEpisode, playYouTube: playYouTube, exit: exit };
