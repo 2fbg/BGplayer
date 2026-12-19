@@ -23,7 +23,8 @@
 <div id="adc"><div><i></i><span id="adt">Getting your video ready…</span></div></div>
 <script>
 /* BGPlayer YouTube Player: hosts the YouTube player on a real web address (GitHub Pages), so YouTube allows playback.
-   URL parameters: v (video id), start (seconds), fit=1 (show vertical videos entire), q (quality hint), lang.
+   URL parameters: v (video id), start (seconds), fit=1 (show vertical videos entire), q (quality hint), lang,
+   d (the video's own length in seconds, when known) and live=1 for live streams.
    Messages to the app (JSON strings, src "mdx-yt"):
      {ev:"ready"} {ev:"state", state} {ev:"time", t, d, ad} {ev:"ended"} {ev:"error", code} {ev:"ad", on} {ev:"info", ...}
    Commands from the app: play, pause, toggle, seek, mute, unmute, volume, rate, captions, info. */
@@ -37,6 +38,8 @@
   var vid = /^[\w-]{11}$/.test(q.v || '') ? q.v : null;
   var start = Math.max(0, parseInt(q.start || '0', 10) || 0);
   var quality = /^(small|medium|large|hd720|hd1080)$/.test(q.q || '') ? q.q : null;
+  var liveFlag = q.live === '1';
+  var durHint = Math.max(0, Math.round(parseFloat(q.d) || 0));
   if (q.fit === '1') document.body.className = 'fit';
   var lang = (q.lang || navigator.language || 'en').slice(0, 2).toLowerCase();
   if (lang === 'ar') { var adt = document.getElementById('adt'); adt.textContent = 'جاري تجهيز الفيديو…'; adt.dir = 'rtl'; }
@@ -45,9 +48,46 @@
   function send(o) { o.src = 'mdx-yt'; try { window.parent.postMessage(JSON.stringify(o), '*'); } catch (e) {} }
   if (!vid) { send({ ev: 'error', code: 'bad-id' }); return; }
 
-  var player = null, mainDur = 0, lastMain = start, adOn = false, mutedByAd = false, userMuted = false;
+  /* The video's own length is what tells an ad from the video: during an ad the player reports the ad's length
+     instead, which is shorter and round. It comes with the page's address or from the public Piped list (no account). */
+  var trustedDur = durHint || 0;
+  function askDuration() {
+    if (trustedDur > 0 || liveFlag) return;
+    // 1) the public SponsorBlock list names the video's length on every entry it has
+    var sctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var st = setTimeout(function () { if (sctl) sctl.abort(); }, 3500);
+    fetch('https://sponsor.ajay.app/api/skipSegments?videoID=' + encodeURIComponent(vid) + '&categories=' + encodeURIComponent('["sponsor"]'),
+      { signal: sctl ? sctl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (list) {
+        clearTimeout(st);
+        var n = 0;
+        (list || []).forEach(function (s) { if (s && +s.videoDuration) n = Math.round(+s.videoDuration); });
+        if (n > 0) { trustedDur = n; mainDur = n; } else piped();
+      }, function () { clearTimeout(st); piped(); });
+  }
+  function piped() {
+    var hosts = ['https://api.piped.private.coffee', 'https://pipedapi.ducks.party'], i = 0;
+    (function next() {
+      if (i >= hosts.length || trustedDur > 0) return;
+      var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var t = setTimeout(function () { if (ctl) ctl.abort(); next(); }, 5000);
+      fetch(hosts[i++] + '/streams/' + encodeURIComponent(vid), { signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (d) {
+          clearTimeout(t);
+          var n = Math.round(+(d && d.duration) || 0);
+          if (n > 0) { trustedDur = n; mainDur = n; }
+          else next();
+        }, function () { clearTimeout(t); next(); });
+    })();
+  }
+  askDuration();
+
+  var player = null, mainDur = trustedDur, lastMain = start, adOn = false, mutedByAd = false, userMuted = false;
   var wantPlay = true, moving = false, prevPos = -1, captionsLang = null, tracks = [];
   var dog = null, ticker = null, kickT = null, stuck = 0, reloaded = false, endedSent = false;
+  var ratePref = 1, rateSet = false;   // the viewer's speed; an ad is played fast under the cover
 
   function dur() { try { return player.getDuration() || 0; } catch (e) { return 0; } }
   function cur() { try { return player.getCurrentTime() || 0; } catch (e) { return 0; } }
@@ -64,15 +104,32 @@
   }
   function isAd() {
     var d = dur(), st = state();
-    return !!((mainDur && d && d < mainDur - 2 && d < mainDur * 0.9) || (!d && moving) || (st === -1 && moving));
+    if (liveFlag) return !!((!d && moving) || (st === -1 && moving));
+    if (trustedDur > 0) {
+      // the player's length is the video's own length, except while an ad (its own, shorter length) plays
+      if (d > 0) return Math.abs(d - trustedDur) > 3;
+      return !!moving;
+    }
+    return !!((mainDur && d && d < mainDur - 3) || (!d && moving) || (st === -1 && moving));
   }
+  var adSince = 0;
   function setAd(on) {
     if (on === adOn) return;
     adOn = on;
+    if (on) adSince = Date.now();
     document.body.classList.toggle('ad', on);
     try {
-      if (on && !player.isMuted()) { player.mute(); mutedByAd = true; }
-      if (!on && mutedByAd) { mutedByAd = false; if (!userMuted) player.unMute(); }
+      if (on) {
+        if (!player.isMuted()) { player.mute(); mutedByAd = true; }
+        // a short ad is played at 16x, muted and behind the cover: it ends at once and is never seen or heard
+        var d = dur();
+        if (trustedDur > 0 && !liveFlag && d > 0 && d <= 120 && d < trustedDur - 3) {
+          try { player.setPlaybackRate(16); rateSet = true; } catch (e) {}
+        }
+      } else {
+        if (rateSet) { rateSet = false; try { player.setPlaybackRate(ratePref); } catch (e) {} }
+        if (mutedByAd) { mutedByAd = false; if (!userMuted) player.unMute(); }
+      }
     } catch (e) {}
     send({ ev: 'ad', on: on });
   }
@@ -80,8 +137,9 @@
   function kick() {
     clearTimeout(kickT);
     kickT = setTimeout(function () {
-      if (adOn || moving) return;
+      if (moving) return;
       var st = state();
+      // also during an ad (YouTube sometimes parks it paused before or between videos)
       if (wantPlay && st !== 1 && st !== 3) { try { player.playVideo(); } catch (e) {} }
     }, 900);
   }
@@ -89,9 +147,11 @@
     clearInterval(dog);
     dog = setInterval(function () {
       var st = state();
-      if (!wantPlay || adOn || moving || st === 1 || st === 3 || (st === 0 && realEnd())) { stuck = 0; return; }
+      if (!wantPlay || moving || st === 1 || st === 3 || (st === 0 && realEnd())) { stuck = 0; return; }
       stuck++;
       try {
+        // an ad stuck under the cover: keep it moving so the video starts; do not reload the video mid-ad
+        if (adOn) { if (stuck === 3) kick(); return; }
         if (stuck === 3 || stuck === 12) player.playVideo();
         // played without sound first (always allowed); the sound comes back a moment later
         if (stuck === 6) { player.mute(); player.playVideo(); setTimeout(function () { try { if (!adOn && !userMuted) player.unMute(); } catch (e) {} }, 900); }
@@ -115,9 +175,18 @@
 
   function tick() {
     if (!player || !player.getPlayerState) return;
-    var t = sample(), d = dur(), st = state(), ad = isAd();
+    var t = sample(), d = dur(), st = state();
+    // safety: a length far longer than the one we trust is the video itself, not an ad
+    if (trustedDur > 0 && !liveFlag && d > 180 && Math.abs(d - trustedDur) > 3) { trustedDur = Math.round(d); mainDur = trustedDur; adSince = 0; if (adOn) { rateSet = false; try { player.setPlaybackRate(ratePref); } catch (e) {} } }
+    var ad = isAd();
+    if (adOn && adSince && Date.now() - adSince > 60000 && trustedDur > 0) {
+      // an ad never lasts a minute at 16x: the length we trusted was wrong; go back to the plain checks
+      trustedDur = 0; if (d > 0) mainDur = d;
+      ad = false;
+    }
     setAd(ad);
-    if (!ad && d > mainDur) mainDur = d;
+    if (trustedDur > 0) mainDur = trustedDur;
+    else if (!ad && d > mainDur) mainDur = d;
     if (!ad && t > 0) lastMain = t;
     send({ ev: 'time', t: ad && mainDur ? lastMain : t, d: ad && mainDur ? mainDur : (mainDur || d), ad: ad });
     if (!wantPlay || ad || st === 3 || st === -1) return;
@@ -135,7 +204,7 @@
       events: {
         onReady: function () {
           if (quality) { try { player.setPlaybackQuality(quality); } catch (e) {} }
-          mainDur = dur();
+          mainDur = trustedDur || dur();
           send({ ev: 'ready' });
           player.playVideo();
           watchdog();
@@ -167,7 +236,7 @@
       case 'mute': userMuted = true; mutedByAd = false; player.mute(); break;
       case 'unmute': userMuted = false; if (adOn) mutedByAd = true; else player.unMute(); break;
       case 'volume': if (typeof m.v === 'number') { player.setVolume(Math.max(0, Math.min(100, m.v))); if (m.v > 0) userMuted = false; } break;
-      case 'rate': if (typeof m.r === 'number') player.setPlaybackRate(m.r); break;
+      case 'rate': if (typeof m.r === 'number') { ratePref = m.r; if (!adOn) player.setPlaybackRate(m.r); } break;
       case 'captions':
         if (m.lang) { player.loadModule('captions'); player.setOption('captions', 'track', { languageCode: m.lang }); captionsLang = m.lang; }
         else { try { player.setOption('captions', 'track', {}); player.unloadModule('captions'); } catch (x) {} captionsLang = null; }

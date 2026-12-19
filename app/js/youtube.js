@@ -9,6 +9,7 @@ var Channel = (function () {
     return PLAYER_URL + '?v=' + encodeURIComponent(id) + '&mode=' + (o.mode || 'full') +
       (o.start ? '&start=' + o.start : '') +
       (o.fit ? '&fit=1' : '') + (o.q ? '&q=' + o.q : '') +
+      (o.d ? '&d=' + Math.round(o.d) : '') + (o.live ? '&live=1' : '') +
       (typeof I18N !== 'undefined' && I18N.lang ? '&lang=' + I18N.lang : '');
   }
 

@@ -1056,7 +1056,7 @@ var PlayerUI = (function () {
     if (!v.trailer) ytFindNeighbours(v);   // a trailer: no channel list, it just ends
     Channel.stream(v.id).then(function (st) {
       if (S !== mine) return;
-      S.ytMirrored = !!st.mirror;
+      S.ytMirrored = !!st.mirror; S.ytLive = !!st.live;
       S.url = st.url; S.durationHint = st.duration || 0;
       Player.open(st.url, { startMs: st.live ? 0 : (startMs || 0), live: st.live, title: v.title, durationHint: S.durationHint });
     }, function () {
@@ -1076,7 +1076,8 @@ var PlayerUI = (function () {
     yt.frame = document.createElement('iframe');
     yt.frame.setAttribute('allow', 'autoplay; encrypted-media');
     yt.frame.src = Channel.playerUrl(v.id, { mode: 'full', start: Math.floor((startMs || 0) / 1000),
-      fit: v.short || Channel.isShort(v.id) });
+      fit: v.short || Channel.isShort(v.id), live: !!(S && S.ytLive),
+      d: (S && S.durationHint ? S.durationHint : 0) / 1000 });
     applyYtQuality(yt.frame);
     holder.appendChild(yt.frame);
     if (startMs > 0) App.toast(T('Resuming from {0}', fmtTime(startMs)));
@@ -1137,7 +1138,6 @@ var PlayerUI = (function () {
         if (!it) { showOsd(); return; }   // closed with Back: let the timeline hide again
         if (it.a === 'q') {
           Store.setSetting('ytQuality', it.v); App.toast(T('Quality: {0}', T(it.label)));
-          if (Platform.name === 'tizen' || Platform.name === 'webos') Store.setSetting('ytNoAds', false);
           if (yt.frame) applyYtQuality(yt.frame);
         }
         if (it.a === 'noads' && it.v !== yt.direct) {   // switch players, continuing from the same moment
