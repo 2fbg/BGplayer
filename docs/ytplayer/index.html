@@ -89,9 +89,10 @@
   /* The player starts muted and makes no sound until the video itself is playing; ads stay silent even when
      they are not recognised at once. During an ad the player page covers the ad and replays it muted and fast. */
   var player = null, lastMain = start, adOn = false, userMuted = false, volPref = 100, soundOn = false;
-  var wantPlay = true, moving = false, prevPos = -1, captionsLang = null, tracks = [];
-  var dog = null, ticker = null, guardT = null, kickT = null, stuck = 0, reloaded = false, endedSent = false;
+  var wantPlay = true, moving = false, prevPos = -1, lastMoveAt = 0, captionsLang = null, tracks = [];
+  var dog = null, guardT = null, kickT = null, stuck = 0, reloaded = false, endedSent = false;
   var ratePref = 1, rateSet = 0, adSince = 0, noGuess = false, mainSince = 0;
+  var tickT = null, seekTarget = start > 0 ? start : -1, seekAt = Date.now(), boostUntil = 0;
 
   function dur() { try { return player.getDuration() || 0; } catch (e) { return 0; } }
   function cur() { try { return player.getCurrentTime() || 0; } catch (e) { return 0; } }
@@ -102,13 +103,17 @@
      shorter length than the video (mid-roll), or the state stays "unstarted" while the clock moves. */
   function sample() {
     var t = cur(), step = t - prevPos;
+    if (prevPos >= 0 && step > 0.02 && step < 3) lastMoveAt = Date.now();
     moving = prevPos >= 0 && step > 0.1 && step < 3;
     prevPos = t;
     return t;
   }
   function isAd() {
-    var d = dur(), st = state();
+    var d = dur(), st = state(), t = cur();
     if (liveFlag) return !!((!d && moving) || (st === -1 && moving));
+    // a mid-roll ad (often started by a seek): the clock starts again near zero, well behind the video's position,
+    // even when the player still reports the video's own length for a moment
+    if (lastMain > 15 && Date.now() - lastMoveAt < 600 && t < lastMain - 10 && (st === 1 || st === 3 || st === -1)) return true;
     if (trustedDur > 0) {
       // the player's length is the video's own length, except while an ad (its own, shorter length) plays
       if (d > 0) return Math.abs(d - trustedDur) > 3;
@@ -123,6 +128,7 @@
   function mainOk() {
     var d = dur();
     if (liveFlag) return !adOn && state() === 1 && moving;
+    if (adOn) return false;
     if (trustedDur > 0) return d > 0 && Math.abs(d - trustedDur) <= 3;
     return mainDur > 0 && d >= mainDur - 3;
   }
@@ -199,7 +205,7 @@
         if (stuck === 3 || stuck === 12) player.playVideo();
         // played without sound first (always allowed); the sound comes back a moment later
         if (stuck === 6) { soundOn = false; player.mute(); player.playVideo(); setTimeout(function () { try { if (!adOn) applySound(); } catch (e) {} }, 900); }
-        if (stuck === 45 && !reloaded) { reloaded = true; stuck = 0; player.loadVideoById({ videoId: vid, startSeconds: Math.floor(lastMain) }); }
+        if (stuck === 45 && !reloaded) { reloaded = true; stuck = 0; seekTarget = Math.floor(lastMain); seekAt = Date.now(); boostUntil = Date.now() + 8000; player.loadVideoById({ videoId: vid, startSeconds: Math.floor(lastMain) }); }
       } catch (e) {}
     }, 1000);
   }
@@ -215,6 +221,20 @@
     var rates = [1];
     try { rates = player.getAvailablePlaybackRates() || [1]; } catch (e) {}
     send({ ev: 'info', rates: rates, rate: player.getPlaybackRate ? player.getPlaybackRate() : 1, tracks: tracks, captions: captionsLang });
+  }
+
+  /* The video's own position: a seek in progress (or an ad before it) must not move it */
+  function noteMain(t) {
+    if (seekTarget >= 0) {
+      if (Math.abs(t - seekTarget) <= 5 || Date.now() - seekAt > 8000) seekTarget = -1;
+      else return;
+    }
+    lastMain = t;
+  }
+  function loop() {
+    tick();
+    clearTimeout(tickT);
+    tickT = setTimeout(loop, Date.now() < boostUntil ? 150 : 500);
   }
 
   function tick() {
@@ -247,8 +267,8 @@
       else if (Date.now() - mainSince > 6000) mainDur = d;
     } else if (ad || st !== 1 || !moving) mainSince = 0;
     applySound();
-    if (!ad && t > 0) lastMain = t;
-    send({ ev: 'time', t: ad && mainDur ? lastMain : t, d: ad && mainDur ? mainDur : (mainDur || d), ad: ad });
+    if (!ad && t > 0) noteMain(t);
+    send({ ev: 'time', t: ad ? lastMain : t, d: ad ? (mainDur || 0) : (mainDur || d), ad: ad });
     if (!wantPlay || ad || st === 3 || st === -1) return;
     if (st === 0 && realEnd() && !endedSent) { endedSent = true; wantPlay = false; send({ ev: 'ended' }); }
     else if (st === 0) kick();   // an ad ended, not the video
@@ -269,10 +289,13 @@
           send({ ev: 'ready' });
           player.playVideo();
           watchdog();
-          clearInterval(ticker); ticker = setInterval(tick, 500);
+          boostUntil = Date.now() + 10000;   // look often while the video (or an ad before it) starts
+          clearTimeout(tickT); loop();
         },
         onStateChange: function (e) {
           send({ ev: 'state', state: e.data });
+          boostUntil = Math.max(boostUntil, Date.now() + 3000);
+          tick();
           if (e.data === 1) { endedSent = false; clearTimeout(kickT); if (adOn) enforceAd(); }
           if (e.data === 0) { if (realEnd() && !endedSent) { endedSent = true; wantPlay = false; send({ ev: 'ended' }); } else kick(); }
           if (e.data === -1 || e.data === 5 || e.data === 2) kick();
@@ -293,7 +316,12 @@
         if (state() === 1) { wantPlay = false; player.pauseVideo(); }
         else { wantPlay = true; endedSent = false; player.playVideo(); }
         break;
-      case 'seek': if (typeof m.t === 'number' && !adOn) { lastMain = Math.max(0, m.t); endedSent = false; player.seekTo(lastMain, true); } break;
+      case 'seek':
+        if (typeof m.t === 'number' && !adOn) {
+          lastMain = Math.max(0, m.t); seekTarget = lastMain; seekAt = Date.now(); boostUntil = Date.now() + 6000;
+          endedSent = false; player.seekTo(lastMain, true);
+        }
+        break;
       case 'mute': userMuted = true; player.mute(); break;
       case 'unmute': userMuted = false; if (!adOn) { soundOn = false; applySound(); } break;
       case 'volume':
