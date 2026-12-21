@@ -8,7 +8,7 @@ Você configura uma vez. Depois, a instalação e a atualização levam poucos m
 - Uma TV LG com **webOS 6.0 ou mais recente** (modelos de 2021 em diante).
 - Um computador com Windows, Mac ou Linux na **mesma rede Wi-Fi** da TV.
 - Uma conta LG gratuita.
-- O arquivo do app: [BGPlayer-v2.3.3-lg-webos.ipk](https://2fbg.github.io/BGplayer/lg/BGPlayer-v2.3.3-lg-webos.ipk)
+- O arquivo do app: [BGPlayer-v2.4.0-lg-webos.ipk](https://2fbg.github.io/BGplayer/lg/BGPlayer-v2.4.0-lg-webos.ipk)
   (guarde o link. Versões novas ficam em `https://2fbg.github.io/BGplayer/lg/`).
 
 > O BGPlayer é só um player. Ele não inclui canais. Você usa com a sua própria assinatura.
@@ -42,7 +42,7 @@ O Key Server só precisa ficar ligado enquanto você instala o app.
 ### Opção A: instalar o arquivo IPK direto (mais simples)
 
 1. Baixe o arquivo
-   [BGPlayer-v2.3.3-lg-webos.ipk](https://2fbg.github.io/BGplayer/lg/BGPlayer-v2.3.3-lg-webos.ipk).
+   [BGPlayer-v2.4.0-lg-webos.ipk](https://2fbg.github.io/BGplayer/lg/BGPlayer-v2.4.0-lg-webos.ipk).
 2. No webOS Dev Manager, abra a lista de **Apps** e escolha instalar um pacote (`.ipk`).
 3. Selecione o arquivo baixado.
 4. Espere a mensagem de sucesso. O BGPlayer aparece na lista de apps da TV.
@@ -65,6 +65,11 @@ Depois disso, o Homebrew Channel mostra as versões novas do BGPlayer sozinho.
 2. Escolha um dos servidores oficiais e digite o seu código de acesso.
    Ou adicione a sua própria lista M3U/portal nas configurações.
 3. Use as setas do controle para navegar, **OK** para escolher e **Voltar** para retornar.
+
+
+**Mais fácil: configure pelo celular.** Na janela **Adicionar lista** aparece um código QR.
+Leia com a câmera do celular, digite servidor, usuário e senha (ou cole o link M3U) e pressione **Enviar**.
+Os dados chegam criptografados à TV. Confira e pressione **Salvar**.
 
 ## Atualizar o app
 
@@ -97,7 +102,7 @@ Se você já usa a **webOS TV CLI** da LG:
 ```bash
 ares-setup-device
 ares-novacom --device tv --getkey
-ares-install --device tv BGPlayer-v2.3.3-lg-webos.ipk
+ares-install --device tv BGPlayer-v2.4.0-lg-webos.ipk
 ```
 
 Digite a senha do Developer Mode quando o `ares-novacom` pedir.

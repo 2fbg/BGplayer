@@ -1642,8 +1642,11 @@
       var stalkerOk = typeof Stalker !== 'undefined' && Stalker.supported();
       var modeBar = h('div', { class: 'seasons pl-mode', 'data-zone': 'plmode' });
       var intro = h('p');
-      box.appendChild(modeBar); box.appendChild(intro);
-      var fields = {}, labels = {}, rows = {}, findBtn = null, actions = null;
+      var fields = {}, labels = {}, rows = {}, findBtn = null, actions = null, qrCol = null;
+      var cols = h('div', { class: 'pl-cols' }), formCol = h('div', { class: 'pl-form' });
+      cols.appendChild(formCol);
+      formCol.appendChild(modeBar); formCol.appendChild(intro);
+      box.appendChild(cols);
       function setMode(m2) {
         mode = m2;
         Array.prototype.forEach.call(modeBar.children, function (c) { c.classList.toggle('active', c.dataset.mode === mode); });
@@ -1658,10 +1661,12 @@
         if (labels.username) labels.username.textContent = T(st ? 'MAC address' : 'Username');
         if (fields.username) fields.username.placeholder = st ? '00:1A:79:12:34:56' : '';
         if (rows.password) rows.password.style.display = st ? 'none' : '';
+        // (qr column visibility is handled at the end of setMode; see below)
         // Samsung / LG: no form for a portal, only the way through the server
         ['name', 'server', 'username'].forEach(function (k) { if (rows[k]) rows[k].style.display = st && !stalkerOk ? 'none' : ''; });
         if (actions) for (var bi = 0; bi < actions.children.length - 1; bi++) actions.children[bi].style.display = st && !stalkerOk ? 'none' : '';   // Save and Test (Cancel stays)
         note.textContent = ''; note.className = 'note';
+        if (qrCol) qrCol.style.display = mode === 'cloud' ? '' : 'none';
       }
       [['cloud', 'IPTV provider'], ['stalker', 'Stalker portal (MAC)'], ['home', 'My home server']].forEach(function (x) {
         modeBar.appendChild(Focus.make(h('div', { class: 'season-tab', text: T(x[1]), data: { mode: x[0] } }), function () { setMode(x[0]); }));
@@ -1679,22 +1684,53 @@
             eye.textContent = T(show ? 'Hide' : 'Show');
           });
           labels[f[0]] = h('label', { text: T(f[1]) });
-          box.appendChild(rows[f[0]] = h('div', { class: 'field' }, [labels[f[0]], h('div', { class: 'pw-row' }, [inp, eye])]));
+          formCol.appendChild(rows[f[0]] = h('div', { class: 'field' }, [labels[f[0]], h('div', { class: 'pw-row' }, [inp, eye])]));
         } else if (f[0] === 'server') {
           // a BGPlayer Server at home can be found instead of typed
           var find = findBtn = h('div', { class: 'btn small pw-toggle', text: T('Find my server') });
           Focus.make(find, function () { findServer(function (url) { inp.value = url; Focus.set(fields.username); }); });
           labels[f[0]] = h('label', { text: T(f[1]) });
-          box.appendChild(rows[f[0]] = h('div', { class: 'field' }, [labels[f[0]], h('div', { class: 'pw-row' }, [inp, find])]));
+          formCol.appendChild(rows[f[0]] = h('div', { class: 'field' }, [labels[f[0]], h('div', { class: 'pw-row' }, [inp, find])]));
         } else {
           labels[f[0]] = h('label', { text: T(f[1]) });
-          box.appendChild(rows[f[0]] = h('div', { class: 'field' }, [labels[f[0]], inp]));
+          formCol.appendChild(rows[f[0]] = h('div', { class: 'field' }, [labels[f[0]], inp]));
         }
       });
       fields.name.setAttribute('data-autofocus', '1');
       var note = h('div', { class: 'note' });
-      box.appendChild(note);
+      formCol.appendChild(note);
       setMode(mode);
+      /* new playlist: QR code so the login can be typed on the phone and sent to the TV */
+      if (!existing && typeof PhoneLink !== 'undefined') {
+        var qrBox = h('div', { class: 'qr-box' });
+        var qrStatus = h('div', { class: 'qr-status', text: T('Waiting for your phone…') });
+        qrCol = h('div', { class: 'pl-qr' }, [
+          h('h3', { text: T('Easier: use your phone') }),
+          h('p', { text: T('Scan this code with your phone camera, type the login there and press Send. It appears here by itself.') }),
+          qrBox, qrStatus,
+          h('div', { class: 'qr-safe', text: T('🔒 Sent encrypted. Only this TV can read it.') })
+        ]);
+        cols.appendChild(qrCol);
+        var got = false;
+        var link = PhoneLink.start(function (d) {
+          got = true;
+          if (mode !== 'cloud') setMode('cloud');
+          if (d.name) fields.name.value = d.name;
+          fields.server.value = d.server || '';
+          fields.username.value = d.username || '';
+          fields.password.value = d.password || '';
+          qrStatus.className = 'qr-status ok';
+          qrStatus.textContent = T('✓ Received from your phone');
+          note.className = 'note';
+          note.textContent = T('Data received from your phone. Press Save to connect.');
+          Focus.set(saveBtn);
+        }, function () { return !got && document.body.contains(box); }, function () {
+          qrStatus.className = 'qr-status bad';
+          qrStatus.textContent = T('This code has expired. Close this window and open it again for a new one.');
+        });
+        qrBox.appendChild(link.canvas(400));
+        setMode(mode);
+      }
       function read() {
         if (mode === 'stalker') {
           var mac = Stalker.normalizeMac(fields.username.value);

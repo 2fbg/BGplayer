@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0e0f12">
+<title>Adicionar lista ao BGPlayer</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #0e0f12; color: #e9e9ec; font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .add { max-width: 520px; margin: 0 auto; padding: 20px 16px 44px; }
+  .top { display: flex; align-items: center; margin-bottom: 18px; }
+  .top .brand { font-weight: 800; font-size: 24px; letter-spacing: .02em; }
+  .card { background: #16181d; border: 1px solid #2a2d35; border-top: 4px solid #e50914; border-radius: 18px; padding: 24px 20px 22px; }
+  h1 { font-size: 30px; line-height: 1.15; margin: 0 0 8px; }
+  .lead { color: #a9adb6; margin: 0 0 6px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 18px 0 7px; color: #c8ccd4; }
+  .hint { font-size: 13px; color: #8b8f99; margin-top: 6px; }
+  input { width: 100%; font: inherit; font-size: 16px; padding: 13px 14px; border-radius: 12px; border: 1px solid #343843; background: #0f1115; color: #e9e9ec; }
+  input:focus { outline: none; border-color: #e50914; box-shadow: 0 0 0 3px rgba(229, 9, 20, .22); }
+  input[dir=ltr] { text-align: left; }
+  .pw { display: flex; gap: 8px; }
+  .pw input { flex: 1; min-width: 0; }
+  .ghost { flex: none; font: 600 15px inherit; cursor: pointer; border-radius: 12px; border: 1px solid #343843; background: transparent; color: #e9e9ec; padding: 0 16px; }
+  .m3u { margin-top: 20px; border: 1px dashed #343843; border-radius: 12px; }
+  .m3u summary { cursor: pointer; padding: 13px 14px; font-size: 15px; font-weight: 600; color: #c8ccd4; }
+  .m3u-in { padding: 0 14px 14px; }
+  .send { display: block; width: 100%; margin-top: 24px; border: 0; border-radius: 12px; cursor: pointer; background: #e50914; color: #fff; font: 700 18px inherit; padding: 16px; }
+  .send[disabled] { opacity: .65; cursor: default; }
+  .msg { margin-top: 14px; font-size: 15px; }
+  .msg:empty { display: none; }
+  .msg.ok { color: #4ccf7a; font-weight: 600; }
+  .msg.bad { color: #ff5a5a; font-weight: 600; }
+  .safe { margin-top: 18px; padding-top: 16px; border-top: 1px solid #2a2d35; font-size: 13px; color: #8b8f99; }
+  .done { text-align: center; padding: 30px 16px; }
+  .done .big { width: 72px; height: 72px; margin: 0 auto 16px; border-radius: 50%; background: #1d8a3f; color: #fff; display: grid; place-items: center; font-size: 40px; line-height: 1; }
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<main class="add">
+  <div class="top"><span class="brand">BGPlayer</span></div>
+
+  <div class="card" id="noCode">
+    <h1>Leia o código QR da TV</h1>
+    <p class="lead">Na TV, abra o BGPlayer e escolha <strong>Adicionar lista</strong>. Leia o código QR que aparece com a câmera do celular para abrir esta página.</p>
+  </div>
+
+  <form class="card hide" id="form" autocomplete="off" novalidate>
+    <h1>Adicionar lista à TV</h1>
+    <p class="lead">Digite o login que o seu provedor de IPTV forneceu e pressione Enviar. Ele aparece na TV sozinho.</p>
+
+    <label for="name">Nome (qualquer nome)</label>
+    <input id="name" type="text" dir="auto" placeholder="Minha IPTV" maxlength="60">
+    <label for="server">Endereço do servidor</label>
+    <input id="server" type="url" dir="ltr" inputmode="url" placeholder="http://exemplo.com:8080" autocapitalize="off" spellcheck="false">
+    <label for="user">Usuário</label>
+    <input id="user" type="text" dir="ltr" autocapitalize="off" spellcheck="false">
+    <label for="pass">Senha</label>
+    <div class="pw"><input id="pass" type="password" dir="ltr" autocapitalize="off" spellcheck="false"><button class="ghost" type="button" id="eye">Mostrar</button></div>
+
+    <details class="m3u" id="m3uBox">
+      <summary>Tem um link M3U? Cole aqui</summary>
+      <div class="m3u-in">
+        <input id="m3u" type="url" dir="ltr" inputmode="url" aria-label="M3U" placeholder="http://exemplo.com:8080/get.php?username=…&amp;password=…" autocapitalize="off" spellcheck="false">
+        <div class="hint">Pegamos o servidor, o usuário e a senha do link.</div>
+      </div>
+    </details>
+
+    <button class="send" type="submit" id="send">Enviar para a minha TV</button>
+    <div class="msg" id="msg" role="status"></div>
+    <div class="safe">🔒 Criptografado neste celular com uma chave que só a sua TV tem (estava dentro do código QR). Nada é guardado.</div>
+  </form>
+
+  <div class="card done hide" id="done">
+    <div class="big">✓</div>
+    <h1 id="doneH">Enviado!</h1>
+    <p class="lead" id="doneP">Olhe para a TV. Se não aparecer em alguns segundos, confira se a TV está conectada à internet.</p>
+  </div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var RELAY = 'https://ntfy.sh/';
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---- ChaCha20 (RFC 8439). The same function is in the app's js/phonelink.js ---- */
+  function chacha20(key, nonce, counter, data) {
+    function u32(b, i) { return (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0; }
+    function rotl(v, n) { return ((v << n) | (v >>> (32 - n))) >>> 0; }
+    var st = [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574], i;
+    for (i = 0; i < 8; i++) st.push(u32(key, i * 4));
+    st.push(counter >>> 0);
+    for (i = 0; i < 3; i++) st.push(u32(nonce, i * 4));
+    var out = new Uint8Array(data.length), x = new Array(16), pos = 0;
+    function qr(a, b, c, d) {
+      x[a] = (x[a] + x[b]) >>> 0; x[d] = rotl(x[d] ^ x[a], 16);
+      x[c] = (x[c] + x[d]) >>> 0; x[b] = rotl(x[b] ^ x[c], 12);
+      x[a] = (x[a] + x[b]) >>> 0; x[d] = rotl(x[d] ^ x[a], 8);
+      x[c] = (x[c] + x[d]) >>> 0; x[b] = rotl(x[b] ^ x[c], 7);
+    }
+    while (pos < data.length) {
+      for (i = 0; i < 16; i++) x[i] = st[i];
+      for (i = 0; i < 10; i++) {
+        qr(0, 4, 8, 12); qr(1, 5, 9, 13); qr(2, 6, 10, 14); qr(3, 7, 11, 15);
+        qr(0, 5, 10, 15); qr(1, 6, 11, 12); qr(2, 7, 8, 13); qr(3, 4, 9, 14);
+      }
+      for (i = 0; i < 64 && pos < data.length; i++, pos++) {
+        var w = (x[i >> 2] + st[i >> 2]) >>> 0;
+        out[pos] = data[pos] ^ ((w >>> ((i & 3) * 8)) & 255);
+      }
+      st[12] = (st[12] + 1) >>> 0;
+    }
+    return out;
+  }
+  function b64url(b) { var s = ''; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function unb64(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
+    var t = atob(s), o = new Uint8Array(t.length);
+    for (var i = 0; i < t.length; i++) o[i] = t.charCodeAt(i);
+    return o;
+  }
+  function utf8(s) { var b = unescape(encodeURIComponent(s)), o = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
+
+  /* the channel and key from the address; then wipe them from the address bar and history */
+  var m = /^#(mdlx-[a-z2-7]{20})\.([A-Za-z0-9_-]{43})$/.exec(location.hash || ''), topic, key;
+  if (m) {
+    topic = m[1]; key = unb64(m[2]);
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    $('noCode').classList.add('hide'); $('form').classList.remove('hide');
+  }
+  if (!m) return;
+
+  $('eye').onclick = function () {
+    var p = $('pass'), show = p.type === 'password';
+    p.type = show ? 'text' : 'password';
+    this.textContent = show ? 'Ocultar' : 'Mostrar';
+  };
+
+  /* M3U link like http://host:port/get.php?username=U&password=P&type=m3u_plus -> the three fields */
+  $('m3u').addEventListener('input', function () {
+    var v = this.value.trim(), msg = $('msg');
+    if (!v) { msg.textContent = ''; return; }
+    var a = document.createElement('a'); a.href = /^[a-z]+:\/\//i.test(v) ? v : 'http://' + v;
+    var q = {}; (a.search || '').replace(/^\?/, '').split('&').forEach(function (kv) { var p = kv.split('='); if (p[0]) q[decodeURIComponent(p[0])] = decodeURIComponent((p[1] || '').replace(/\+/g, ' ')); });
+    if (q.username && q.password) {
+      $('server').value = a.protocol + '//' + a.host; $('user').value = q.username; $('pass').value = q.password;
+      msg.className = 'msg ok'; msg.textContent = '✓ Preenchido pelo link.';
+    } else { msg.className = 'msg bad'; msg.textContent = 'Este link não tem usuário e senha.'; }
+  });
+
+  function waitForAck(since) {
+    var until = Date.now() + 90000;
+    (function poll() {
+      if (Date.now() > until) return;
+      fetch(RELAY + topic + '/json?poll=1&since=' + since).then(function (r) { return r.text(); }).then(function (txt) {
+        var got = txt.split('\n').some(function (l) { try { return JSON.parse(l).message === 'ack'; } catch (e) { return false; } });
+        if (got) { $('doneH').textContent = 'Sua TV recebeu'; $('doneP').textContent = 'Pode fechar esta página agora.'; }
+        else setTimeout(poll, 2500);
+      }).catch(function () { setTimeout(poll, 4000); });
+    })();
+  }
+
+  $('form').onsubmit = function (e) {
+    e.preventDefault();
+    var msg = $('msg'), btn = $('send');
+    var server = $('server').value.trim(), user = $('user').value.trim();
+    if (server && !/^[a-z]+:\/\//i.test(server)) server = 'http://' + server;
+    server = server.replace(/\/+$/, '');
+    if (!server || !user) { msg.className = 'msg bad'; msg.textContent = 'O endereço do servidor e o usuário são obrigatórios.'; return; }
+    var data = JSON.stringify({ v: 1, t: topic, name: $('name').value.trim(), server: server, username: user, password: $('pass').value });
+    var nonce = crypto.getRandomValues(new Uint8Array(12));
+    var body = b64url(nonce) + '.' + b64url(chacha20(key, nonce, 1, utf8(data)));
+    btn.disabled = true; btn.textContent = 'Enviando…'; msg.className = 'msg'; msg.textContent = '';
+    var since = Math.floor(Date.now() / 1000) - 5;
+    fetch(RELAY + topic, { method: 'POST', body: body }).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      $('form').classList.add('hide'); $('done').classList.remove('hide');
+      waitForAck(since);
+    }).catch(function () {
+      btn.disabled = false; btn.textContent = 'Enviar para a minha TV';
+      msg.className = 'msg bad'; msg.textContent = "Não foi possível enviar. Confira a internet do celular e tente de novo.";
+    });
+  };
+})();
+</script>
+</body>
+</html>

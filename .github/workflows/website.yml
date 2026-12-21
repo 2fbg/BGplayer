@@ -26,6 +26,7 @@ jobs:
             --exclude 'lg' --exclude 'apk' --exclude 'screens' --exclude 'channel-videos-tab.png' \
             --exclude 'ytplayer' --exclude 'INSTALAR-LG.md' --exclude 'instalar-lg.html' \
             --exclude 'samsung' --exclude 'INSTALAR-SAMSUNG.md' --exclude 'instalar-samsung.html' \
+            --exclude 'add' \
             landing/ docs/
           if git diff --quiet; then echo "Website unchanged"; exit 0; fi
           git config user.name "github-actions[bot]"

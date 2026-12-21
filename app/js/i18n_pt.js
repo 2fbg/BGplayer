@@ -165,6 +165,7 @@ var I18N_PT = {
   'This code has expired. Close this window and open it again for a new one.': 'Este código expirou. Feche esta janela e abra de novo para gerar outro.',
   'Easier: use your phone': 'Mais fácil: use o seu celular', 'Scan this code with your phone camera, type the login there and press Send. It appears here by itself.': 'Leia este código com a câmera do celular, digite o login lá e pressione Enviar. Ele aparece aqui sozinho.',
   '🔒 Sent encrypted. Only this TV can read it.': '🔒 Enviado criptografado. Só esta TV consegue ler.',
+  'Data received from your phone. Press Save to connect.': 'Dados recebidos do celular. Pressione Salvar para conectar.',
   'Long-press': 'Pressione e segure',
   'Could not open the stream ({0})': 'Não foi possível abrir a transmissão ({0})', 'Could not start: {0}': 'Não foi possível iniciar: {0}', 'Playback error: {0}': 'Erro na reprodução: {0}',
   /* extra keys used by the app */

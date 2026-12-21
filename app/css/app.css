@@ -722,6 +722,7 @@ html.phone .qr-modal .qr-box canvas { width: 220px; height: 220px; }
 .pl-cols .pl-form { flex: 1; min-width: 0; }
 .pl-cols .pl-qr { width: 470px; flex: none; margin-left: 50px; padding-left: 50px; border-left: 1px solid var(--line); text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 html[dir=rtl] .pl-cols .pl-qr { margin-left: 0; padding-left: 0; margin-right: 50px; padding-right: 50px; border-left: 0; border-right: 1px solid var(--line); }
+html.phone .pl-cols .pl-qr { display: none; }
 .pl-qr h3 { font-size: 32px; margin-bottom: 10px; }
 .pl-qr p { font-size: 22px; margin-bottom: 20px; }
 .pl-qr .qr-box { background: #fff; border-radius: 14px; padding: 8px; line-height: 0; }

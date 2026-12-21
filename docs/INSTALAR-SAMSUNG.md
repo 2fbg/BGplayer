@@ -9,7 +9,7 @@ Na primeira vez, ele pede login em uma conta Samsung gratuita.
 - Uma TV Samsung de **2018 ou mais nova** (Tizen 4.0 ou mais recente).
 - Um computador ou celular na **mesma rede Wi-Fi** da TV.
 - Uma conta Samsung gratuita (para criar o certificado de assinatura).
-- O arquivo do app: [BGPlayer-v2.3.3-samsung.wgt](https://2fbg.github.io/BGplayer/samsung/BGPlayer-v2.3.3-samsung.wgt)
+- O arquivo do app: [BGPlayer-v2.4.0-samsung.wgt](https://2fbg.github.io/BGplayer/samsung/BGPlayer-v2.4.0-samsung.wgt)
   (guarde o link. Versões novas ficam em `https://2fbg.github.io/BGplayer/samsung/`).
 
 > O BGPlayer é só um player. Ele não inclui canais. Você usa com a sua própria assinatura.
@@ -42,7 +42,7 @@ Na primeira vez, ele pede login em uma conta Samsung gratuita.
 ## Passo 3 — Instalar o BGPlayer
 
 1. Baixe o arquivo
-   [BGPlayer-v2.3.3-samsung.wgt](https://2fbg.github.io/BGplayer/samsung/BGPlayer-v2.3.3-samsung.wgt).
+   [BGPlayer-v2.4.0-samsung.wgt](https://2fbg.github.io/BGplayer/samsung/BGPlayer-v2.4.0-samsung.wgt).
 2. No Apps2Samsung, abra a aba **Install** e escolha **Install a file…**
    (Instalar um arquivo) ou **Custom WGT File**.
 3. Selecione o arquivo `.wgt` baixado e pressione **Install**.
@@ -53,7 +53,7 @@ Na primeira vez, ele pede login em uma conta Samsung gratuita.
 Depois disso, o **BGPlayer** aparece na lista de apps da TV.
 
 > Opção: no Apps2Samsung, em **Settings → Your sources**, você pode adicionar o link direto do arquivo
-> `https://2fbg.github.io/BGplayer/samsung/BGPlayer-v2.3.3-samsung.wgt` para ele aparecer no catálogo.
+> `https://2fbg.github.io/BGplayer/samsung/BGPlayer-v2.4.0-samsung.wgt` para ele aparecer no catálogo.
 
 ## Passo 4 — Abrir e configurar
 
@@ -61,6 +61,11 @@ Depois disso, o **BGPlayer** aparece na lista de apps da TV.
 2. Escolha um dos servidores oficiais e digite o seu código de acesso.
    Ou adicione a sua própria lista M3U/portal nas configurações.
 3. Use as setas do controle para navegar, **OK** para escolher e **Voltar** para retornar.
+
+
+**Mais fácil: configure pelo celular.** Na janela **Adicionar lista** aparece um código QR.
+Leia com a câmera do celular, digite servidor, usuário e senha (ou cole o link M3U) e pressione **Enviar**.
+Os dados chegam criptografados à TV. Confira e pressione **Salvar**.
 
 ## Atualizar o app
 
@@ -93,7 +98,7 @@ Se você já usa o **Tizen Studio** com um perfil de certificado Samsung para a 
 ```bash
 sdb connect <IP-da-TV>:26101
 tizen package -t wgt -s <seu-perfil> -- app
-tizen install -n BGPlayer-v2.3.3-samsung.wgt -s <IP-da-TV>
+tizen install -n BGPlayer-v2.4.0-samsung.wgt -s <IP-da-TV>
 ```
 
 O `.wgt` publicado no GitHub Pages não tem assinatura. O Tizen Studio assina com o seu perfil.

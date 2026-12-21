@@ -169,6 +169,7 @@ var I18N = (function () {
     'Waiting for your phone…': 'في انتظار هاتفك…', '✓ Received from your phone': '✓ تم الاستلام من هاتفك',
     'This code has expired. Close this window and open it again for a new one.': 'انتهت صلاحية هذا الرمز. أغلق هذه النافذة وافتحها مرة أخرى للحصول على رمز جديد.',
     'Easier: use your phone': 'أسهل: استخدم هاتفك', 'Scan this code with your phone camera, type the login there and press Send. It appears here by itself.': 'امسح هذا الرمز بكاميرا هاتفك، واكتب بيانات الدخول هناك ثم اضغط إرسال. ستظهر هنا تلقائيًا.',
+    'Data received from your phone. Press Save to connect.': 'تم استلام البيانات من هاتفك. اضغط حفظ للاتصال.',
     '🔒 Sent encrypted. Only this TV can read it.': '🔒 تُرسل مشفّرة. هذا التلفزيون فقط يستطيع قراءتها.',
     'Long-press': 'الضغط المطوّل',
     'Could not open the stream ({0})':'تعذّر فتح البث ({0})', 'Could not start: {0}': 'تعذّر بدء التشغيل: {0}', 'Playback error: {0}': 'خطأ في التشغيل: {0}'
