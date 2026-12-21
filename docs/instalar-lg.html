@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BGPlayer — Tutorial de instalação em TV LG (webOS)</title>
+<meta name="description" content="Passo a passo para instalar o BGPlayer em uma TV LG com webOS 6.0 ou mais recente.">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0e0f12; color: #e9e9ec; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 34px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 24px; margin: 40px 0 10px; padding-bottom: 6px; border-bottom: 1px solid #26282e; }
+  h3 { font-size: 19px; margin: 24px 0 8px; }
+  p, li { color: #d3d5db; }
+  a { color: #7cc4ff; }
+  .lead { color: #a9adb6; margin: 0 0 22px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 12px; margin: 22px 0 8px; }
+  .btn { display: inline-block; padding: 12px 20px; border-radius: 8px; background: #e50914; color: #fff; font-weight: 700; text-decoration: none; }
+  .btn.ghost { background: #1d2027; color: #e9e9ec; border: 1px solid #343843; }
+  .btn:focus, a:focus { outline: 3px solid #fff; outline-offset: 2px; }
+  ol, ul { padding-left: 24px; }
+  li { margin: 6px 0; }
+  code { background: #1b1d23; border: 1px solid #2a2d35; border-radius: 5px; padding: 1px 6px; font: 0.92em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #f1f1f4; }
+  pre { background: #16181d; border: 1px solid #2a2d35; border-radius: 8px; padding: 14px 16px; overflow-x: auto; }
+  pre code { background: none; border: 0; padding: 0; }
+  blockquote { margin: 18px 0; padding: 10px 16px; border-left: 4px solid #e50914; background: #16181d; border-radius: 0 8px 8px 0; }
+  blockquote p { margin: 0; }
+  strong { color: #fff; }
+  footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid #26282e; color: #8b8f99; font-size: 14px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  th, td { text-align: left; padding: 8px 10px; border: 1px solid #2a2d35; }
+  th { background: #16181d; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tutorial: instalar o BGPlayer em uma TV LG (webOS)</h1>
+  <p class="lead">Este guia instala o <strong>BGPlayer</strong> em uma TV LG usando o Modo Desenvolvedor da LG.
+  Você configura uma vez. Depois, a instalação e a atualização levam poucos minutos.</p>
+
+  <div class="btns">
+    <a class="btn" href="https://2fbg.github.io/BGplayer/lg/BGPlayer-v2.3.3-lg-webos.ipk">Baixar o app (IPK)</a>
+    <a class="btn ghost" href="INSTALAR-LG.md">Ler em texto (.md)</a>
+  </div>
+
+  <h2>O que você precisa</h2>
+  <ul>
+    <li>Uma TV LG com <strong>webOS 6.0 ou mais recente</strong> (modelos de 2021 em diante).</li>
+    <li>Um computador com Windows, Mac ou Linux na <strong>mesma rede Wi-Fi</strong> da TV.</li>
+    <li>Uma conta LG gratuita.</li>
+    <li>O arquivo do app: <a href="https://2fbg.github.io/BGplayer/lg/BGPlayer-v2.3.3-lg-webos.ipk">BGPlayer-v2.3.3-lg-webos.ipk</a>.</li>
+  </ul>
+  <blockquote><p>O BGPlayer é só um player. Ele não inclui canais. Você usa com a sua própria assinatura.
+  Por isso o app pede o servidor e o login na primeira vez que abre.</p></blockquote>
+
+  <h2>Passo 1 — Na TV: ativar o Modo Desenvolvedor</h2>
+  <ol>
+    <li>No computador ou no celular, crie uma conta LG gratuita em
+      <a href="https://webostv.developer.lge.com">webostv.developer.lge.com</a>.</li>
+    <li>Na TV, abra a <strong>LG Content Store</strong>, procure <strong>Developer Mode</strong> e instale o app.</li>
+    <li>Abra o <strong>Developer Mode</strong>, entre com a sua conta LG e ligue <strong>Dev Mode Status</strong>.
+      A TV reinicia.</li>
+    <li>Abra o <strong>Developer Mode</strong> de novo e ligue <strong>Key Server</strong>.</li>
+    <li>Anote o <strong>endereço IP</strong> da TV e a <strong>senha de 6 caracteres</strong> que aparecem na tela.
+      As letras maiúsculas fazem diferença.</li>
+  </ol>
+  <p>Deixe a tela do Developer Mode aberta durante o passo 2.
+  O Key Server só precisa ficar ligado enquanto você instala o app.</p>
+
+  <h2>Passo 2 — No computador: instalar o webOS Dev Manager</h2>
+  <ol>
+    <li>Baixe o <strong>webOS Dev Manager</strong> em
+      <a href="https://github.com/webosbrew/dev-manager-desktop/releases/latest">github.com/webosbrew/dev-manager-desktop</a>.
+      Escolha o arquivo da sua plataforma (Windows, macOS ou Linux) e instale.</li>
+    <li>Abra o programa e escolha <strong>Add device</strong> (Adicionar TV).</li>
+    <li>Digite o <strong>IP</strong> da TV e a <strong>senha</strong> do Developer Mode. Deixe as outras opções como estão.</li>
+    <li>Salve. O programa deve mostrar a TV como conectada.</li>
+  </ol>
+
+  <h2>Passo 3 — Instalar o BGPlayer</h2>
+  <h3>Opção A: instalar o arquivo IPK direto (mais simples)</h3>
+  <ol>
+    <li>Baixe o arquivo <a href="https://2fbg.github.io/BGplayer/lg/BGPlayer-v2.3.3-lg-webos.ipk">BGPlayer-v2.3.3-lg-webos.ipk</a>.</li>
+    <li>No webOS Dev Manager, abra a lista de <strong>Apps</strong> e escolha instalar um pacote (<code>.ipk</code>).</li>
+    <li>Selecione o arquivo baixado.</li>
+    <li>Espere a mensagem de sucesso. O BGPlayer aparece na lista de apps da TV.</li>
+  </ol>
+
+  <h3>Opção B: instalar pelo Homebrew Channel (atualizações na TV)</h3>
+  <p>O Homebrew Channel é uma loja comunitária gratuita para LG.
+  O BGPlayer tem um repositório próprio para ela.</p>
+  <ol>
+    <li>No webOS Dev Manager, abra <strong>Apps</strong>, procure <strong>Homebrew Channel</strong> e instale.</li>
+    <li>Na TV, abra o <strong>Homebrew Channel</strong>, entre em <strong>Settings</strong> e adicione este repositório:
+      <code>https://2fbg.github.io/BGplayer/lg/apps.json</code></li>
+    <li>Volte para a lista de apps, procure <strong>BGPlayer</strong> e instale.</li>
+  </ol>
+  <p>Depois disso, o Homebrew Channel mostra as versões novas do BGPlayer sozinho.</p>
+
+  <h2>Passo 4 — Abrir e configurar</h2>
+  <ol>
+    <li>Na TV, abra <strong>BGPlayer</strong> na lista de apps (Home &gt; Apps).</li>
+    <li>Escolha um dos servidores oficiais e digite o seu código de acesso.
+      Ou adicione a sua própria lista M3U/portal nas configurações.</li>
+    <li>Use as setas do controle para navegar, <strong>OK</strong> para escolher e <strong>Voltar</strong> para retornar.</li>
+  </ol>
+
+  <h2>Atualizar o app</h2>
+  <p>Baixe o IPK novo (ou use o Homebrew Channel) e instale por cima.
+  O login, os favoritos e o "Continuar assistindo" são mantidos.</p>
+
+  <h2>Problemas comuns</h2>
+  <table>
+    <tr><th>Problema</th><th>O que fazer</th></tr>
+    <tr>
+      <td>O Dev Manager não conecta (timeout).</td>
+      <td>Confira se o computador e a TV estão na mesma rede Wi-Fi.
+        Confira se <strong>Dev Mode Status</strong> e <strong>Key Server</strong> estão ligados.
+        Confira o IP e a senha.
+        O roteador pode trocar o IP da TV. Veja o IP atual no Developer Mode e atualize no Dev Manager.</td>
+    </tr>
+    <tr>
+      <td>A senha é recusada.</td>
+      <td>Digite a senha exatamente como aparece na TV. São 6 letras e as maiúsculas importam.</td>
+    </tr>
+    <tr>
+      <td>O app sumiu ou parou de abrir depois de algumas semanas.</td>
+      <td>A sessão do Modo Desenvolvedor terminou. A TV remove os apps instalados por esse modo.
+        Abra o <strong>Developer Mode</strong>, entre com a sua conta, ligue <strong>Dev Mode Status</strong> de novo e reinstale o BGPlayer.
+        Da próxima vez, abra o Developer Mode antes do prazo acabar e pressione <strong>Extend</strong>.</td>
+    </tr>
+    <tr>
+      <td>A TV não tem webOS 6.0 ou mais novo.</td>
+      <td>O BGPlayer não instala nela. Use um aparelho Android TV, Fire TV ou um computador ligado à TV por HDMI.</td>
+    </tr>
+  </table>
+
+  <h2>Alternativa por linha de comando (avançado)</h2>
+  <p>Se você já usa a <strong>webOS TV CLI</strong> da LG:</p>
+  <pre><code>ares-setup-device
+ares-novacom --device tv --getkey
+ares-install --device tv BGPlayer-v2.3.3-lg-webos.ipk</code></pre>
+  <p>Digite a senha do Developer Mode quando o <code>ares-novacom</code> pedir.</p>
+
+  <h2>Aviso</h2>
+  <p>O BGPlayer não fornece, hospeda nem vende canais, filmes ou séries.
+  Use apenas com conteúdo e assinaturas que você tem o direito legal de usar.</p>
+
+  <footer>
+    BGPlayer — <a href="https://github.com/2fbg/BGplayer">github.com/2fbg/BGplayer</a> ·
+    <a href="https://2fbg.github.io/BGplayer/lg/apps.json">apps.json</a>
+  </footer>
+</main>
+</body>
+</html>
