@@ -44,4 +44,6 @@ platforms/android/keystore.properties
 *.ipk
 # the Homebrew listing .ipk is published on GitHub Pages
 !docs/lg/*.ipk
+# the Samsung .wgt is published on GitHub Pages
+!docs/samsung/*.wgt
 tv-captures/

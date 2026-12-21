@@ -3,6 +3,8 @@
 # Mdluex IPTV
 
 > **📺 LG (webOS):** [Tutorial de instalação em LG](https://2fbg.github.io/BGplayer/instalar-lg.html) · [Baixar o app (IPK)](https://2fbg.github.io/BGplayer/lg/BGPlayer-v2.3.3-lg-webos.ipk)
+>
+> **📺 Samsung (Tizen):** [Tutorial de instalação em Samsung](https://2fbg.github.io/BGplayer/instalar-samsung.html) · [Baixar o app (WGT)](https://2fbg.github.io/BGplayer/samsung/BGPlayer-v2.3.3-samsung.wgt)
 
 ### 👉 Install it on your TV: **[iptv.mdluex.com](https://iptv.mdluex.com)**
 Pick your TV and follow the pictures — with download buttons for the newest version (English and Arabic).
