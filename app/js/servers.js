@@ -7,9 +7,9 @@
 var Servers = (function () {
   /* Official list (same order and addresses as the MK21 / FBGs-Streaming servers.json). */
   var DEFAULT_SERVERS = [
-    { id: 'server_1', name: 'VLOG', baseUrl: 'http://newsmarters.beer', lotusCode: '21001', webCode: '303496' },
+    { id: 'server_1', name: 'VLOG', baseUrl: 'http://masilia21.org', lotusCode: '21001', webCode: '303496' },
     { id: 'server_2', name: 'TANNIX', baseUrl: 'http://lvbxsmart.xyz', lotusCode: '21003', webCode: '318246' },
-    { id: 'server_3', name: 'LUB TV', baseUrl: 'http://fimdasuador.store', lotusCode: '21005', webCode: '827164' },
+    { id: 'server_3', name: 'LUB TV', baseUrl: 'http://premiggb.xyz', lotusCode: '21005', webCode: '827164' },
     { id: 'server_4', name: 'MK21 PRÓ', baseUrl: 'http://app.tigerouro.shop', lotusCode: '21002', webCode: '739285' },
     { id: 'server_5', name: 'CB6000', baseUrl: 'http://dali-as.skin', lotusCode: '21004', webCode: '938124' },
     { id: 'server_6', name: 'CINELON', baseUrl: 'http://parcerialife.lat', lotusCode: '21006', webCode: '49375' },

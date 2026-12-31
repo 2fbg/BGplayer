@@ -8,7 +8,7 @@ Você configura uma vez. Depois, a instalação e a atualização levam poucos m
 - Uma TV LG com **webOS 6.0 ou mais recente** (modelos de 2021 em diante).
 - Um computador com Windows, Mac ou Linux na **mesma rede Wi-Fi** da TV.
 - Uma conta LG gratuita.
-- O arquivo do app: [BGPlayer-v2.4.0-lg-webos.ipk](https://2fbg.github.io/BGplayer/lg/BGPlayer-v2.4.0-lg-webos.ipk)
+- O arquivo do app: [BGPlayer-v2.4.1-lg-webos.ipk](https://2fbg.github.io/BGplayer/lg/BGPlayer-v2.4.1-lg-webos.ipk)
   (guarde o link. Versões novas ficam em `https://2fbg.github.io/BGplayer/lg/`).
 
 > O BGPlayer é só um player. Ele não inclui canais. Você usa com a sua própria assinatura.
@@ -42,7 +42,7 @@ O Key Server só precisa ficar ligado enquanto você instala o app.
 ### Opção A: instalar o arquivo IPK direto (mais simples)
 
 1. Baixe o arquivo
-   [BGPlayer-v2.4.0-lg-webos.ipk](https://2fbg.github.io/BGplayer/lg/BGPlayer-v2.4.0-lg-webos.ipk).
+   [BGPlayer-v2.4.1-lg-webos.ipk](https://2fbg.github.io/BGplayer/lg/BGPlayer-v2.4.1-lg-webos.ipk).
 2. No webOS Dev Manager, abra a lista de **Apps** e escolha instalar um pacote (`.ipk`).
 3. Selecione o arquivo baixado.
 4. Espere a mensagem de sucesso. O BGPlayer aparece na lista de apps da TV.
@@ -102,7 +102,7 @@ Se você já usa a **webOS TV CLI** da LG:
 ```bash
 ares-setup-device
 ares-novacom --device tv --getkey
-ares-install --device tv BGPlayer-v2.4.0-lg-webos.ipk
+ares-install --device tv BGPlayer-v2.4.1-lg-webos.ipk
 ```
 
 Digite a senha do Developer Mode quando o `ares-novacom` pedir.
